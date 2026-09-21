@@ -176,7 +176,7 @@
 
       <section class="stage" id="outline">
         <div class="stage-head"><span class="stage-num">08</span><h2>Outline: the Evernote killer</h2></div>
-        <p>Subscription number five: a work team's shared knowledge base had been living in a shared Evernote plan, and this box took it over — <strong>Outline</strong>, a self-hosted team wiki, fronted by <strong>Authentik</strong> for login since Outline ships with no username/password of its own, OIDC-only. Evernote is cancelled now, not just planned to be — full receipts on what that and the other four actually add up to are <a href="#receipts">below</a>.</p>
+        <p>Subscription number five: a personal Evernote plan that had been the default dumping ground for a decade of notes, and this box took it over — <strong>Outline</strong>, a self-hosted wiki, fronted by <strong>Authentik</strong> for login since Outline ships with no username/password of its own, OIDC-only. That plan won't be renewed when it next comes up — full receipts on that and the other four are <a href="#receipts">below</a>. The original ambition was bigger than one person's notes, though: turning this into a shared wiki for a work team, not just a private archive. That part went sideways in an interesting way — see the note at the end of this section.</p>
         <div class="spec">
           <div class="spec-title">Two stacks, six containers, one login</div>
           <div class="spec-scroll">
@@ -215,6 +215,11 @@
           <p>Outline shipped a first-party MCP server in early 2026 — flip on <strong>Settings → AI → MCP</strong> and Claude can search, read, and write documents directly, no separate integration to build. Auth is per-user OIDC through the browser, same login every teammate already has, not one shared token — so Claude acting on the wiki is scoped to whatever that person could already see.</p>
         </div>
         <p class="tight">Migration's done: all 5 Evernote notebooks — 483 notes total — converted and imported, each into its own private collection, access handed out group-by-group rather than one flat shared space. The largest single notebook was 415 notes deep and surfaced three real bugs a smaller test run never would have (API rate limits, Outline's 100-character title cap, a pagination bug in the migration script itself that quietly duplicated 86 already-imported notes on a resumed run) — every one caught by the same habit: re-scan everything for broken links and duplicate titles after the fact, rather than trust a clean-looking log.</p>
+        <div class="callout alert">
+          <span class="tag">The part where corporate network security said no</span>
+          <p>The team-wiki ambition hit a wall almost immediately: our network security team wouldn't sign off on coworkers accessing a service hosted on someone's home internet connection, full stop, no matter how solid the Tailscale/Authentik/2FA stack behind it actually was — a completely reasonable call for a corporate knowledge base, home lab or not. So the team rollout got reversed the same week it launched, and this instance went back to being exactly what it started as: my own private Evernote replacement, still holding all 483 notes.</p>
+          <p>But the build itself didn't go to waste. Every lesson from standing this up — the OIDC provider, the grant-type gotcha, the 2FA-before-going-public sequencing, all of it — became the blueprint for doing it properly: a real self-hosted Outline instance on an EC2 box inside our corporate AWS account, built on exactly what this homelab experiment proved out first. That's the version the team actually uses now. And it's still what gets credit for the Evernote line in the receipts below — my own subscription won't be renewed when it next comes due, precisely because this "failed" home lab experiment worked well enough to become someone else's production deployment.</p>
+        </div>
       </section>
 
       <section class="stage" id="calibre">
