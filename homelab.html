@@ -40,12 +40,13 @@
       <a href="#nextcloud"><span class="n">06</span> Nextcloud</a>
       <a href="#firefly"><span class="n">07</span> Firefly III</a>
       <a href="#outline"><span class="n">08</span> Outline</a>
-      <a href="#receipts"><span class="n">09</span> The receipts</a>
-      <a href="#monitoring"><span class="n">10</span> Alerting</a>
-      <a href="#backup"><span class="n">11</span> Backups</a>
-      <a href="#updates"><span class="n">12</span> Staying current</a>
-      <a href="#hardware"><span class="n">13</span> Physical maintenance</a>
-      <a href="#claude-payoff"><span class="n">14</span> Why this is an AI story</a>
+      <a href="#calibre"><span class="n">09</span> Calibre</a>
+      <a href="#receipts"><span class="n">10</span> The receipts</a>
+      <a href="#monitoring"><span class="n">11</span> Alerting</a>
+      <a href="#backup"><span class="n">12</span> Backups</a>
+      <a href="#updates"><span class="n">13</span> Staying current</a>
+      <a href="#hardware"><span class="n">14</span> Physical maintenance</a>
+      <a href="#claude-payoff"><span class="n">15</span> Why this is an AI story</a>
     </nav>
 
     <main class="stages">
@@ -216,8 +217,32 @@
         <p class="tight">Migration's done: all 5 Evernote notebooks — 483 notes total — converted and imported, each into its own private collection, access handed out group-by-group rather than one flat shared space. The largest single notebook was 415 notes deep and surfaced three real bugs a smaller test run never would have (API rate limits, Outline's 100-character title cap, a pagination bug in the migration script itself that quietly duplicated 86 already-imported notes on a resumed run) — every one caught by the same habit: re-scan everything for broken links and duplicate titles after the fact, rather than trust a clean-looking log.</p>
       </section>
 
+      <section class="stage" id="calibre">
+        <div class="stage-head"><span class="stage-num">09</span><h2>Calibre: no subscription killed, just a long-overdue card catalog</h2></div>
+        <p>Not every stage on this page is about a bill going away. Somewhere in a Nextcloud folder from years ago sat a genuine, complete little Calibre library — 92 epubs, proper author folders, its own <code>metadata.db</code> — that had just been sitting there, un-opened, un-organized, un-anything, for years. This stage doesn't retire a subscription; it retires a "someday" that had been on the list since before this whole box existed.</p>
+        <div class="spec">
+          <div class="spec-title">Two containers, one shared bookshelf</div>
+          <div class="spec-scroll">
+            <table>
+              <tr><td>calibre-web-automated</td><td>The everyday front door — browse, read, and an ingest folder that auto-converts and catalogs anything dropped into it, no manual import step</td></tr>
+              <tr><td>calibre-desktop</td><td>The actual full Calibre desktop app, rendered entirely in a browser tab via KasmVNC — for the metadata-wrangling and format-conversion work the web UI was never meant to do</td></tr>
+            </table>
+          </div>
+        </div>
+        <p class="tight">Both point at the same library on the RAID — not a sync, the literal same files — which sounds obvious until you notice the two containers mount it at two different internal paths. Calibre's own first-run wizard defaults to a path that would've quietly created a second, disconnected library instead of opening the real one.</p>
+        <div class="callout">
+          <span class="tag">The metadata trade-off</span>
+          <p>That old library's <code>metadata.db</code> could have been merged in whole — tags, ratings, series, all of it. Went the simpler route instead: copy just the 92 epub files into the ingest pipeline and let it re-derive everything fresh from each book's own embedded data. Traded a decade of possible personal tagging for zero setup complexity, eyes open about the trade. All 92 imported clean on the first pass; the only cleanup needed afterward was deleting Calibre's own auto-generated demo book and one genuine duplicate of a book the ingest had already caught.</p>
+        </div>
+        <div class="callout alert">
+          <span class="tag">The container that looked fine and wasn't</span>
+          <p>Hours after that 92-book import finished, routine monitoring setup turned up something <code>docker ps</code> had been quietly hiding: the reading app's container still said "Up," but its own healthcheck had been failing for roughly seven straight hours. The web process was alive, just wedged — stuck handling its own internal bookkeeping calls from that big sequential import, no longer answering anything new, silently piling up dozens of zombie healthcheck processes inside the container while looking perfectly healthy from the outside. A plain restart cleared it instantly, and the library itself was never at risk — the book data had already been safely written; it was only the live web server's request handling that had choked. Filed away as the reminder it is: "the container says Up" and "the app inside is actually working" are two different claims, and only one of them was being checked before this.</p>
+        </div>
+        <p class="tight">No dollar figure for this one, and that's fine — not everything self-hosted has to be a cancelled subscription to be worth doing. Sometimes it's just a shelf of books that finally has a card catalog.</p>
+      </section>
+
       <section class="stage" id="receipts">
-        <div class="stage-head"><span class="stage-num">09</span><h2>The receipts</h2></div>
+        <div class="stage-head"><span class="stage-num">10</span><h2>The receipts</h2></div>
         <p>Five sections up above each end with a tidy "and that killed subscription X" line, which is satisfying right up until someone (me) asks what those five subscriptions actually cost, all together, all at once. Nobody adds that up while it's still happening — you cancel them one at a time, months apart, and the total just sort of quietly stops existing. So here it is, itemized, receipts included, in the same spirit as the hardware build cost up in <a href="#machine">The machine</a>:</p>
         <div class="spec">
           <div class="spec-title">What this box actually stopped paying for, per year</div>
@@ -236,7 +261,7 @@
       </section>
 
       <section class="stage" id="monitoring">
-        <div class="stage-head"><span class="stage-num">10</span><h2>Alerting: three containers, three different questions</h2></div>
+        <div class="stage-head"><span class="stage-num">11</span><h2>Alerting: three containers, three different questions</h2></div>
         <p>A server nobody's watching is a server that fails silently, usually at the worst possible moment, usually right when you're bragging about it to someone. The three-tool split below wasn't a design I brought to Claude — it's the shape it proposed after being asked "how do I actually know if any of this breaks," and it's held up ever since. Three small containers each answer a different question, and all of them funnel into the same place:</p>
         <div class="spec">
           <div class="spec-title">Monitoring containers</div>
@@ -265,7 +290,7 @@
       </section>
 
       <section class="stage" id="backup">
-        <div class="stage-head"><span class="stage-num">11</span><h2>Backup strategy</h2></div>
+        <div class="stage-head"><span class="stage-num">12</span><h2>Backup strategy</h2></div>
         <p>Nightly at 3am, a script Claude wrote, tested, and then explained back line by line — until "trust me it works" turned into "I actually understand why it works" — covers every stateful service on the box, not just the apps with irreplaceable user data: <a href="#nextcloud">Nextcloud</a>'s files and database, <a href="#firefly">Firefly III</a>'s uploaded attachments and database, <a href="#outline">Outline</a>'s wiki attachments and Postgres database, <strong>Authentik</strong>'s config and its own Postgres database, and the entire monitoring stack's configuration — ntfy's subscriptions, Beszel's dashboard config, Uptime Kuma's monitor history — each kept separate on purpose, to the dedicated 1TB drive using <strong>restic</strong>:</p>
         <div class="spec">
           <div class="spec-title">Nightly backup sequence</div>
@@ -304,7 +329,7 @@
       </section>
 
       <section class="stage" id="updates">
-        <div class="stage-head"><span class="stage-num">12</span><h2>Staying current: eight checks, one push</h2></div>
+        <div class="stage-head"><span class="stage-num">13</span><h2>Staying current: eight checks, one push</h2></div>
         <p>A server that's up doesn't mean a server that's current — it just means it's up, quietly getting older and more vulnerable while looking perfectly fine from the outside. OS packages, two hand-installed CLI tools, thirteen Docker images (a pinned-version app that skips the image check entirely gets its own release check instead), Nextcloud's own app store, and — since it's the same daily cron either way — a disk-space watch that isn't really an "update" check at all, just a problem worth catching the same way. Consolidating that many unrelated staleness stories into one daily push was Claude's idea, not a design I brought to it — the ask was simply "tell me if anything on this box needs attention," and what came back was an actual system, not just a cron job.</p>
         <div class="spec">
           <div class="spec-title">What the 8am job checks</div>
@@ -488,7 +513,7 @@
       </section>
 
       <section class="stage" id="hardware">
-        <div class="stage-head"><span class="stage-num">13</span><h2>Physical maintenance: shutting the box down safely</h2></div>
+        <div class="stage-head"><span class="stage-num">14</span><h2>Physical maintenance: shutting the box down safely</h2></div>
         <p>Every update runbook above assumes the machine stays powered on. A RAM upgrade doesn't — at some point you have to actually crack the case open, which means the box has to come down for real, and "unplug it and hope" is not a runbook. That's a different problem: fifteen containers across five stacks, a RAID enclosure and a backup drive that both need to come back mounted, and a nightly backup job that isn't even a container. Two runbooks now bracket that process — authored by Claude in the same "one-shot, human-invoked, self-verifying" shape as the update skills, precisely because a real power-down was the one operation on this whole box where getting the order of steps wrong could actually lose data:</p>
         <div class="runbook">
 
@@ -530,7 +555,7 @@
       </section>
 
       <section class="stage" id="claude-payoff">
-        <div class="stage-head"><span class="stage-num">14</span><h2>Why this is an AI story, not a sysadmin story</h2></div>
+        <div class="stage-head"><span class="stage-num">15</span><h2>Why this is an AI story, not a sysadmin story</h2></div>
         <p>If you're reading this because your own team is being asked to show a real win from working with AI, here's mine, stated plainly: a systems administrator's job — the part that used to require years of hands-on Linux experience to even attempt safely — got done, to production standards, in a couple of weeks, because I set the direction and Claude filled the technical gap instead of gatekeeping behind it. Not a toy demo, not a script it generated once and left me to debug alone. An actual home lab, actually running, actually monitored, actually backed up, for actual money spent (see: $266.66, receipts included above).</p>
         <div class="callout">
           <span class="tag">Repeated processes become skills, not scripts</span>
