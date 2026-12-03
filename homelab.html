@@ -110,9 +110,26 @@
         <p>The box joined a personal <strong>Tailscale</strong> network — a mesh VPN built on WireGuard. Every device that needs to reach the server (laptop, phone, tablet) gets its own private key and its own <code>100.x.x.x</code> address on the tailnet; the devices talk to each other directly over an encrypted tunnel, brokered by Tailscale's coordination servers but never routed through them. This wasn't a decision made by reading a security blog post — it came out of asking Claude to actually walk through the risk of forwarding a port at all, and "zero inbound ports, ever" was the answer that won.</p>
         <div class="callout">
           <span class="tag">Security consideration</span>
-          <p>Zero inbound ports are opened on the home router. There is nothing for a port scanner to find, because there is nothing listening on the public internet at all — every service (SSH, Nextcloud, the dashboards) is reachable only from devices already authenticated into the tailnet. Somewhere out there a bot is dutifully knocking on every port of this IP address and getting nothing but silence for its trouble. That's a meaningfully smaller attack surface than the traditional homelab approach of forwarding ports through the router and locking things down with a firewall and fail2ban after the fact — this way there's simply no door to pick the lock on.</p>
+          <p>Zero inbound ports are opened on the home router, and nothing is port-forwarded — the box is never directly reachable by its home IP. Most services are reachable only from devices already authenticated into the tailnet. The exceptions are deliberate and counted: two services (Outline and Authentik) are published to the public internet through <strong>Tailscale Funnel</strong>, which relays traffic through Tailscale's edge rather than opening a door on the router (see the table below, and the Outline stage for why). Somewhere out there a bot is dutifully knocking on every port of this IP address and getting nothing but silence for its trouble — a meaningfully smaller attack surface than the traditional homelab approach of forwarding ports and locking things down with a firewall and fail2ban after the fact.</p>
         </div>
         <p class="tight">It also scales for free: Tailscale's Personal plan covers the account holder plus 5 more people (6 total) with no cap on devices per person. Right now the tailnet already has 3 logins and 8 devices on it — laptops, phones, a tablet — at zero cost, which still leaves headroom, but not infinite headroom: every new invite is a deliberate call against that ceiling, not a default yes.</p>
+        <div class="spec">
+          <div class="spec-title">Every service, its port, and who can reach it</div>
+          <div class="spec-scroll">
+            <table>
+              <tr><td>Nextcloud</td><td><code>8080</code> (HTTP) &middot; <strong>HTTPS via Tailscale Serve on <code>8444</code></strong> &mdash; tailnet only, not public</td></tr>
+              <tr><td>Outline</td><td><code>8084</code> (HTTP) &middot; <strong>Funnel on <code>443</code></strong> &mdash; public HTTPS</td></tr>
+              <tr><td>Authentik</td><td><code>9000</code> / <code>9443</code> &middot; <strong>Funnel on <code>8443</code></strong> (to <code>9000</code>) &mdash; public HTTPS</td></tr>
+              <tr><td>Firefly III</td><td><code>8083</code> &mdash; tailnet only</td></tr>
+              <tr><td>ntfy</td><td><code>8081</code> &mdash; tailnet only</td></tr>
+              <tr><td>Calibre-Web-Automated</td><td><code>8085</code> &mdash; tailnet only</td></tr>
+              <tr><td>Calibre desktop (KasmVNC)</td><td><code>8181</code> (plus <code>8082</code>) &mdash; tailnet only</td></tr>
+              <tr><td>Beszel hub / agent</td><td><code>8090</code> / <code>45876</code> (host network) &mdash; tailnet only</td></tr>
+              <tr><td>Uptime Kuma</td><td><code>3001</code> (host network) &mdash; tailnet only</td></tr>
+            </table>
+          </div>
+        </div>
+        <p class="tight">Three flavors of reachability, in descending order of exposure: <strong>Funnel</strong> (public internet, real certificate, no client needed), <strong>Serve</strong> (real HTTPS certificate, but only for devices on the tailnet), and plain HTTP on the tailnet IP. Nextcloud got the middle option on <code>8444</code> when an outside integration insisted on a credential-safe HTTPS page — the password never travels over an unencrypted hop, and the service still isn't public. Databases and Redis sit on internal Docker networks and publish no host ports at all.</p>
         <div class="mesh">
           <span class="chip you">home-server</span>
           <span class="chip">iphone</span>
