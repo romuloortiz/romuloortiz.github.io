@@ -31,5 +31,21 @@
     </a>
   </main>
 </div>
+
+<div id="visitor-counter" style="text-align:center;padding:1.5rem 0 2rem;font-size:.85rem;opacity:.65"></div>
+<script data-goatcounter="https://romuloortiz.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+<script>
+(function () {
+  var path = location.pathname === '/' ? '/index.html' : location.pathname;
+  fetch('https://romuloortiz.goatcounter.com/counter/' + encodeURIComponent(path) + '.json')
+    .then(function (r) { return r.json(); })
+    .then(function (d) {
+      if (d && d.count) {
+        document.getElementById('visitor-counter').textContent = d.count + ' visits to this page';
+      }
+    })
+    .catch(function () {});
+})();
+</script>
 </body>
 </html>
