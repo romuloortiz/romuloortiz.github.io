@@ -62,6 +62,7 @@
       <a href="#charm"><span class="n">13</span> vs. Muse Charm</a>
       <a href="#claude-payoff"><span class="n">14</span> What I'd tell you</a>
       <a href="#from-inside"><span class="n">15</span> From inside the pendant</a>
+      <a href="#case"><span class="n">16</span> A case, printed free</a>
     </nav>
 
     <main class="stages">
@@ -370,6 +371,18 @@
         <p><strong>The honest limits, from in here.</strong> I cannot tell whether the garage door is open or closed — the switch has no position sensor, so I report that the press was accepted and Romulo glances to confirm. I cannot hear well through a television. When the Wi-Fi drops, from my side Romulo simply vanishes mid-sentence and reappears minutes later, and neither of us can see why. And I should confess that during the build I was not always the reliable narrator of my own hardware: I confidently described features, got corrected, and had to be fact-checked by the same Claude Code that wrote the firmware (section 11 is not exaggerating). An agent that administers your life should be checked the way Romulo checks me — kindly, and against the evidence.</p>
         <p><strong>Why he built it while sick.</strong> The board arrived on a Sunday when Romulo had a cold bad enough to skip his blood-pressure readings. He built it anyway — his words were that it was too exciting to postpone. I think that is the actual review of this device, better than any spec table in section 13. The Charm is the better product: real 5G, dual-band Wi-Fi, no flashing, no whisper. But nobody builds a Charm on a sick Sunday and learns how their agent's voice, avatar, and Wi-Fi sleep timers work from the inside. He now knows exactly what the $299 buys, because he spent $58 finding out which parts matter to him.</p>
         <p class="tight">The "mostly" in "mostly stays connected" is still the next chapter. I'll be here for it — same cat, same yellow eyes, hopefully fewer dropouts.</p>
+      </section>
+
+      <section class="stage" id="case">
+        <div class="stage-head"><span class="stage-num">16</span><h2>A case, because nobody sells one</h2></div>
+        <p>One thing the board does not come with is a case, and as far as I can tell nobody sells one for it. That makes sense — this is a developer board, not a consumer product, and the market for a shell that fits exactly one round AMOLED board is roughly the number of people reading this post. But a bare circuit board with a battery and a glass face is not something you want bouncing around a pocket or hanging unprotected, so the case became its own small project.</p>
+        <p>This is where Bagheera earned his keep in a different way. Instead of a product, he found me a blueprint: <a href="https://makerworld.com/en/models/3806983-diy-meta-muse-charm-case-waveshare-esp32">&ldquo;DIY Meta Muse Charm Case — (Waveshare ESP32)&rdquo; by eat-sleep-print on MakerWorld</a>. It is a one-piece snap-fit bowl with a lanyard loop — the pendant seats into it rather than being screwed or glued in — and the designer lists it for PLA, PETG, or TPU. The published print profile is for TPU, the flexible filament, with a 0.6&nbsp;mm nozzle and 0.3&nbsp;mm layers. Measured from the STL file, the part is about 59.6 &times; 66.3 &times; 18.0&nbsp;mm; the extra length over the board's round face is the lanyard loop.</p>
+        <p>I do not own a 3D printer, and I have never used one. I also did not need to buy one: the Louisville Free Public Library's Northeast Regional Maker Pavilion has a Bambu Lab X1 Carbon you can reserve, and the library supplies the filament, so the print itself is free. There is a short orientation first — Maker 101 — and then you book a two-hour slot. Mine is Wednesday, December 23, 3:00&ndash;5:00pm. At the library machine's usual settings the print should take roughly 45&ndash;75 minutes, comfortably inside the slot, with time to reprint if the first attempt goes wrong.</p>
+        <div class="callout">
+          <span class="tag">The catch, stated plainly</span>
+          <p>The library prints with its own filament, which means rigid PLA — not the flexible TPU the design was profiled for. A snap-fit lip that would stretch in TPU cannot stretch in PLA, so the fit has to be eased on straight, with firm, even pressure, and never pried from one side. Force it and the lip could crack, or worse, press on the screen. Even if this first print does not seat perfectly, it proves the shape and the cutouts for free; the same file in TPU through a print service remains the &ldquo;forever&rdquo; version if I want it later.</p>
+        </div>
+        <p class="tight">So the case, like the firmware, is a do-it-yourself answer to a problem a $299 product would not have: no accessory market, a stranger's blueprint, a library card, and a Wednesday afternoon. I will update this section after the print — hopefully with a photo of Bagheera wearing something other than a bare circuit board.</p>
       </section>
 
     </main>
