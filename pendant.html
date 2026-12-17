@@ -1,0 +1,364 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Muse Pendant Build Log</title>
+<meta name="description" content="Turning a $58 Waveshare round AMOLED board into a wearable Muse pendant with Claude: flashing the Muse Gadget SDK, fixing a whisper-quiet speaker, taming mesh Wi-Fi, and a full-screen animated avatar.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<style>
+  .figure { margin: 18px 0 6px; }
+  .figure img { display: block; width: 100%; max-width: 420px; margin: 0 auto; border-radius: 14px; }
+  /* The comparison: a label column and two equal, wrapping columns
+     (the site's tables assume a description column and a right-aligned price). */
+  table.compare { table-layout: fixed; }
+  table.compare th:first-child, table.compare td:first-child { width: 24%; white-space: normal; }
+  table.compare th:nth-child(2), table.compare td:nth-child(2),
+  table.compare th:nth-child(3), table.compare td:nth-child(3) {
+    width: 38%; white-space: normal; text-align: left; font-family: var(--font-mono); vertical-align: top;
+  }
+  table.compare td { vertical-align: top; }
+  table.compare th { color: var(--text-faint); font-family: inherit; }
+  .figure figcaption { text-align: center; font-size: 0.85em; opacity: 0.7; margin-top: 8px; }
+</style>
+</head>
+<body>
+<nav class="site-nav"><a href="index.html">&larr; Romulo Ortiz</a></nav>
+<div class="page">
+  <header class="masthead">
+    <p class="eyebrow">Muse Pendant — Built by Directing Claude</p>
+    <h1>A $58 circuit board, a whisper of a speaker, and an AI that wears well.</h1>
+    <p class="dek">I bought a round AMOLED dev board off Amazon, put Meta's open-source Muse Gadget SDK on it, and ended up with a pendant that shows my Muse persona, Bagheera (a wide-eyed black cat), talks back out loud, and takes phone calls. Out of the box it mostly whispered and dropped Wi-Fi. This is the write-up of how Claude and I fixed that, one complaint at a time, written so that if you're holding the same board and wondering why it's so quiet, you don't have to start from zero.</p>
+    <div class="stats">
+      <div class="stat cost"><div class="v">$58.55</div><div class="l">total cost, shipping and tax included</div></div>
+      <div class="stat"><div class="v">466 × 466</div><div class="l">round AMOLED, touch</div></div>
+      <div class="stat"><div class="v">ESP32‑S3</div><div class="l">32MB flash, 8MB PSRAM</div></div>
+      <div class="stat"><div class="v">1 line</div><div class="l">of code fixed the volume</div></div>
+      <div class="stat"><div class="v">~20 dB</div><div class="l">weaker Wi-Fi than my laptop, same spot</div></div>
+      <div class="stat"><div class="v">2 → 20 min</div><div class="l">before Wi-Fi naps, screen off</div></div>
+      <div class="stat savings"><div class="v">$240</div><div class="l">less than Meta's Muse Charm (about 1/5 the price)</div></div>
+      <div class="stat"><div class="v">0</div><div class="l">soldering irons involved</div></div>
+      <div class="stat"><div class="v">Claude</div><div class="l">actual firmware engineer on this project</div></div>
+    </div>
+  </header>
+
+  <div class="body-grid">
+    <nav class="rail" aria-label="Build stages">
+      <a href="#claude-intro"><span class="n">01</span> Built with Claude</a>
+      <a href="#board"><span class="n">02</span> The board</a>
+      <a href="#install"><span class="n">03</span> Getting it running</a>
+      <a href="#volume"><span class="n">04</span> The whisper</a>
+      <a href="#wifi"><span class="n">05</span> Wi-Fi, handicapped</a>
+      <a href="#roaming"><span class="n">06</span> Roaming</a>
+      <a href="#animation"><span class="n">07</span> A living avatar</a>
+      <a href="#fullscreen"><span class="n">08</span> Full screen</a>
+      <a href="#text"><span class="n">09</span> Text over the picture</a>
+      <a href="#battery"><span class="n">10</span> Battery vs. always-on</a>
+      <a href="#keeping"><span class="n">11</span> Making it stick</a>
+      <a href="#charm"><span class="n">12</span> vs. Muse Charm</a>
+      <a href="#claude-payoff"><span class="n">13</span> What I'd tell you</a>
+    </nav>
+
+    <main class="stages">
+
+      <section class="stage" id="claude-intro">
+        <div class="stage-head"><span class="stage-num">01</span><h2>Same disclosure as last time: none of this was me alone</h2></div>
+        <p>If you read my <a href="homelab.html">home lab write-up</a>, you know the drill. I'm not an embedded firmware engineer. I couldn't have told you what an I²S bus was before this project, and I still couldn't draw one. Everything below happened because I directed <strong>Claude Code</strong>: described what bothered me ("it's barely a whisper," "the picture keeps resizing," "there's a thin line between Charging and Ready"), made the calls on tradeoffs, and judged the result by holding the pendant up and looking at it. Claude read the C, wrote the changes, built the firmware, flashed it over USB, and read the device's serial log to find out what actually happened instead of guessing.</p>
+        <p class="tight">The home lab took a couple of weeks. This took a couple of evenings. It's a smaller project, but it's a different kind of AI story: the hardware is a sealed little board, and the only way in is code. There's no "just Google it" when the question is why <em>this specific</em> board's speaker is quiet under <em>this specific</em> firmware.</p>
+        <div class="callout">
+          <span class="tag">What "directing Claude" looked like here</span>
+          <p>Mostly short, plain-English complaints, followed by a flash and a look. "Move the picture down 120 pixels." (Too low.) "The white should cover the whole face." (Looks so good.) "When the text runs three lines, the bottom one's cut in half." Every round was: Claude finds the cause in the code, explains it in a sentence, changes the smallest thing that fixes it, builds, flashes, and the board reboots on my desk thirty seconds later. The loop is fast enough that taste becomes the bottleneck, not engineering.</p>
+        </div>
+      </section>
+
+      <section class="stage" id="board">
+        <div class="stage-head"><span class="stage-num">02</span><h2>The board</h2></div>
+        <p>The <strong>Waveshare ESP32-S3-Touch-AMOLED-1.75C</strong> is a round, watch-face-sized dev board with everything a talking gadget needs already on it: a bright AMOLED screen, touch, two microphones, a small speaker, a battery connector with a proper power-management chip, and Wi-Fi and Bluetooth from the ESP32-S3. No breadboard, no wiring, no soldering. It's one of the boards the Muse Gadget SDK supports by name, which is the whole reason I picked it.</p>
+        <figure class="figure">
+          <img src="pendant.jpg" alt="The Waveshare round AMOLED board running the Muse Gadget SDK, showing Bagheera, my Muse persona, full screen" onerror="this.closest('figure').remove()">
+          <figcaption>Mine, with Bagheera, my Muse persona, filling the screen. The pendant runs the Muse Gadget SDK.</figcaption>
+        </figure>
+        <div class="spec">
+          <div class="spec-title">Hardware</div>
+          <div class="spec-scroll">
+            <table>
+              <tr><td>Chip</td><td>Espressif ESP32-S3: dual-core, Wi-Fi 2.4GHz + Bluetooth LE</td></tr>
+              <tr><td>Memory</td><td>32MB flash, 8MB octal PSRAM</td></tr>
+              <tr><td>Screen</td><td>1.75" round AMOLED, 466 × 466, capacitive touch</td></tr>
+              <tr><td>Audio</td><td>ES8311 codec driving a small speaker, ES7210 with two microphones</td></tr>
+              <tr><td>Power</td><td>AXP2101 power-management chip, LiPo battery connector, USB-C</td></tr>
+              <tr><td>Buttons</td><td>Top: hold to talk. Bottom: sleep/wake, hold to power off</td></tr>
+            </table>
+          </div>
+        </div>
+        <div class="spec">
+          <div class="spec-title">Build cost</div>
+          <div class="spec-scroll">
+            <table>
+              <tr><td>Board</td><td>Waveshare ESP32-S3-Touch-AMOLED-1.75C, from Amazon</td><td>$58.55</td></tr>
+              <tr><td>Software</td><td>Muse Gadget SDK (open source), ESP-IDF (open source)</td><td>$0.00</td></tr>
+              <tr><td>Cable</td><td>A USB-C cable that carries data, already in a drawer</td><td>$0.00</td></tr>
+              <tr class="total"><td>Total</td><td></td><td>$58.55</td></tr>
+            </table>
+          </div>
+        </div>
+        <p class="tight">Price is what it cost me with shipping and tax at the time; yours will drift. Unlike the home lab, this one doesn't replace a subscription or save a dime. It's here because a round screen showing Bagheera, my Muse, that I can talk to without pulling out my phone, is just fun.</p>
+      </section>
+
+      <section class="stage" id="install">
+        <div class="stage-head"><span class="stage-num">03</span><h2>Getting it running</h2></div>
+        <p>There are two ways onto the board, and which one you want depends on whether you'll ever change a setting.</p>
+        <div class="runbook">
+          <details open>
+            <summary><span class="cmd">Route A</span><span class="desc">prebuilt firmware, from a browser</span><span class="badges"><span class="chev">▸</span></span></summary>
+            <ol>
+              <li>Open the <a href="https://facebookincubator.github.io/muse-gadget-sdk/">Muse Gadget Web Flasher</a> in Chrome or Edge (it needs Web Serial, which Safari doesn't have).</li>
+              <li>Plug the board in with a USB-C cable that carries <em>data</em>. Plenty of cables are charge-only; if no serial port shows up, try another cable before anything else.</li>
+              <li>Pick the board, flash, and follow the prompts.</li>
+              <li>Pair it from the <strong>Muse app</strong> on your phone. It hands the board your Wi-Fi and links it to your account.</li>
+            </ol>
+          </details>
+          <details>
+            <summary><span class="cmd">Route B</span><span class="desc">build it yourself, so you can change things</span><span class="badges"><span class="chev">▸</span></span></summary>
+            <ol>
+              <li>Install Espressif's <strong>ESP-IDF, version 6.0.3</strong>. The SDK is picky: other versions aren't supported. On a Mac: <code>brew install cmake ninja dfu-util python3</code>, then clone ESP-IDF to <code>~/esp/esp-idf-v6</code> and run its <code>install.sh esp32s3</code>.</li>
+              <li>Clone <a href="https://github.com/facebookincubator/muse-gadget-sdk">facebookincubator/muse-gadget-sdk</a>.</li>
+              <li>In every new terminal: <code>source ~/esp/esp-idf-v6/export.sh</code>. If you see <code>idf.py: command not found</code>, this is the step you skipped.</li>
+              <li>From the <code>esp32</code> folder: <code>tools/muse/board.sh build s3</code>, then <code>tools/muse/board.sh flash s3 /dev/cu.usbmodem…</code>. Run <code>ls /dev/cu.usbmodem*</code> to find the port; on my Mac its name changed between sessions (<code>…1101</code>, then <code>…101</code>, then back), so check every time.</li>
+              <li>Pair from the Muse app, same as Route A.</li>
+            </ol>
+          </details>
+        </div>
+        <p class="tight">I started on Route B because I wanted two settings the prebuilt image doesn't turn on: <strong>realtime voice</strong> (live, back-and-forth calls with Muse instead of only voice notes) and <strong>avatar sync</strong> (the pendant shows the same avatar as my phone). Both are one line each in the build's config. Everything else in this post also needed Route B, so if you think you'll tinker at all, start there.</p>
+        <div class="callout">
+          <span class="tag">Environment quirk: too many Pythons</span>
+          <p>Before any of this, I asked Claude how many Pythons I had installed. Three: Homebrew's 3.15, a leftover Homebrew 3.12, and Apple's 3.9. The 3.12 had nothing depending on it, so it went. ESP-IDF builds its own Python environment anyway, but one less interpreter on the <code>PATH</code> is one less way for a toolchain to pick the wrong one.</p>
+        </div>
+        <div class="callout">
+          <span class="tag">Tip: let your agent do the flashing</span>
+          <p>The SDK's README actually suggests this: point a coding agent at the repo and ask it to build and flash for your board. If your agent runs in a sandbox, it'll need permission to reach the USB serial port. It's worth granting, because reading the device's log over that same port is how every problem below got diagnosed. One gotcha: on this board, opening the serial port reboots it, which also wipes whatever state you were hoping to inspect.</p>
+        </div>
+      </section>
+
+      <section class="stage" id="volume">
+        <div class="stage-head"><span class="stage-num">04</span><h2>The whisper</h2></div>
+        <p>First real conversation with Muse through the pendant: the replies were barely audible. Not "a bit quiet." Hold-it-to-your-ear quiet.</p>
+        <p class="tight">The obvious suspect was the volume setting, so Claude asked the board over its serial console (<code>&gt;vol?</code>). Answer: 100 out of 100, already saved. So it wasn't a setting someone forgot to turn up. The speaker on this board is just small, and speech played at its natural level doesn't move it much.</p>
+        <p class="tight">The fix already existed in the SDK, switched off for this board: a <strong>speech loudness chain</strong>. It does three things to the audio before it reaches the speaker. A high-pass filter cuts the low rumble a tiny speaker can't reproduce anyway, so it stops wasting energy on it. A compressor lifts the quiet syllables toward the loud ones. A limiter catches the peaks so the louder result doesn't distort. Turning it on for this board was one line in its board file:</p>
+        <div class="spec">
+          <div class="spec-title">board_waveshare_s3_175c.c</div>
+          <div class="spec-scroll">
+            <table>
+              <tr><td><code>.speaker_speech_chain = true,</code></td><td>small speaker: speech loudness chain</td></tr>
+            </table>
+          </div>
+        </div>
+        <p class="tight">The boot log confirmed it (<code>speaker speech chain on</code>), and after a reflash it went from a whisper to perfectly usable across a room. "It works a lot better" is the entire user-acceptance test, and it passed.</p>
+        <div class="callout">
+          <span class="tag">If your pendant is quiet, start here</span>
+          <p>Check the volume first (drag up on the avatar, or <code>&gt;vol?</code> on the console). If it's already maxed, the speech chain is the next thing to look at. It's a one-line, fully reversible change.</p>
+        </div>
+      </section>
+
+      <section class="stage" id="wifi">
+        <div class="stage-head"><span class="stage-num">05</span><h2>Wi-Fi, with a 20 dB handicap</h2></div>
+        <p>Next complaint: slow replies, the odd disconnect, and sometimes a red ring circling on screen while it tried to get back to Muse. Claude went for numbers instead of theories.</p>
+        <p class="tight">The pendant was hearing my access point at around <strong>−67 to −70 dBm</strong>. My Mac, sitting right next to it, was hearing the same 2.4GHz network at <strong>−45</strong>. The pendant's tiny built-in antenna is about 20 dB worse than a laptop's, and every 3 dB halves the signal, so that's roughly a hundredth of the signal strength from the same spot. A scan also showed my network sharing channel 11 with several of the neighbors' networks, while channel 1 sat empty. Ping tests across a few sessions ranged from a clean 16 ms with no loss to a miserable 15% packet loss.</p>
+        <div class="spec">
+          <div class="spec-title">Wi-Fi signal, in plain English (for this pendant)</div>
+          <div class="spec-scroll">
+            <table>
+              <tr><td>−30 to −50 dBm</td><td>Excellent: next to an access point</td></tr>
+              <tr><td>−50 to −60</td><td>Very good: replies feel instant</td></tr>
+              <tr><td>−60 to −67</td><td>Good: reliable for voice; this is the target</td></tr>
+              <tr><td>−67 to −72</td><td>Fair: works, with slower replies and the odd hiccup. Where mine usually lives</td></tr>
+              <tr><td>−72 to −80</td><td>Weak: drops and lag likely</td></tr>
+              <tr><td>below −80</td><td>Poor: barely connects</td></tr>
+            </table>
+          </div>
+        </div>
+        <div class="callout alert">
+          <span class="tag">The red herring: blaming the animation</span>
+          <p>At one point the Wi-Fi went from bad to awful right after I'd turned on the animated avatar (see <a href="#animation">stage 07</a>), and ping tests seemed to agree: worse with it, better without. I had Claude rip it out. Then the network had a bad stretch without it too. The real variable was the radio environment, not the decoder. The animation came back later, lighter, once I'd convinced myself it probably wasn't the culprit. Correlation from a handful of ping tests on a crowded channel is not much evidence of anything.</p>
+        </div>
+        <p class="tight">There's no firmware fix for a small antenna. What actually helps: wear it nearer an access point, remember your body blocks the signal from behind (5 to 10 dB worth), and keep 2.4GHz channel congestion in mind. I have a three-point Google Wifi mesh, so there was one more lever to pull.</p>
+      </section>
+
+      <section class="stage" id="roaming">
+        <div class="stage-head"><span class="stage-num">06</span><h2>Roaming, and the roam that undid itself</h2></div>
+        <p>A mesh only helps if the device actually moves to the nearest point. By default, the pendant joins whichever access point it found first and stays loyal forever, even after I've walked to the other end of the house. ESP-IDF has a <strong>roaming app</strong> that watches signal strength and moves to a better access point on its own. It's tucked behind an "experimental features" switch, so turning it on took a few config lines:</p>
+        <div class="spec">
+          <div class="spec-title">Roaming settings</div>
+          <div class="spec-scroll">
+            <table>
+              <tr><td><code>CONFIG_IDF_EXPERIMENTAL_FEATURES=y</code></td><td>roaming lives behind this</td></tr>
+              <tr><td><code>CONFIG_ESP_WIFI_ENABLE_ROAMING_APP=y</code></td><td>turn it on</td></tr>
+              <tr><td><code>…ROAMING_LOW_RSSI_THRESHOLD=-72</code></td><td>start looking below −72 dBm</td></tr>
+              <tr><td><code>…ROAMING_SCAN_ROAM_RSSI_DIFF=10</code></td><td>only move for a point at least 10 dB stronger</td></tr>
+            </table>
+          </div>
+        </div>
+        <p class="tight">The SDK's own Wi-Fi manager remembers the exact access point it last joined and rejoins it after any disconnect. That makes reconnecting fast, but it also undoes a roam. So Claude taught it to recognize a disconnect that means "I'm roaming" (ESP-IDF tags it with reason code 207) and stay out of the way.</p>
+        <div class="callout alert">
+          <span class="tag">Debugging story: the roam that went nowhere</span>
+          <p>A while later the pendant dropped off Muse mid-conversation, and I asked whether roaming was to blame. Claude left a log recording in the background, and the next drop was caught on tape: signal dips to −73, roaming finds an access point on channel 6 that's 10+ dB stronger, starts moving to it… and a <em>second</em> part of the firmware, one that also watches for "Wi-Fi is down," jumps in and rejoins the old, weaker point. The move was cancelled halfway. The result was a five-second drop with nothing gained. The fix gives a roam up to 8 seconds to finish before anything else is allowed to rejoin. Even a successful roam still costs a few seconds of reconnecting to Muse, but now it lands on the better signal instead of bouncing back.</p>
+        </div>
+      </section>
+
+      <section class="stage" id="animation">
+        <div class="stage-head"><span class="stage-num">07</span><h2>A living avatar (and an AMOLED that doesn't burn)</h2></div>
+        <p>On my phone, Bagheera moves: he idles, he reacts while he's thinking. On the pendant he was a still picture. The SDK can play the same animations: export your avatar's clips from your account, convert them into a compact pack the board can decode, and install that pack on the device. The SDK ships a script for all three steps (<code>tools/muse/avatar_clips.py</code>). It needs <code>ffmpeg</code> with H.264 support; <code>brew install ffmpeg</code> took care of that.</p>
+        <p class="tight">The first pack was 192 pixels at 20 frames a second, which turned out to be a lot to ask of the chip while it's also keeping Wi-Fi and audio going: about 54 ms to decode each frame. The second try was 160 pixels at 12 frames a second, about 137KB in all. Lighter, still a little choppy once it's scaled up to fill the whole screen, but alive.</p>
+        <div class="callout">
+          <span class="tag">Why bother: burn-in</span>
+          <p>My actual argument for bringing the animation back was that AMOLED screens don't love showing the same still image for hours. A picture that gently breathes and shifts is easier on the panel than a fixed one burned into the middle of it.</p>
+        </div>
+        <div class="callout">
+          <span class="tag">One deliberate exclusion: my avatar stays mine</span>
+          <p>The exported clips are personal data, so they never went into the source tree. They live on the device and in a scratch folder that gets cleared on its own. If you build your own and ever share a firmware image, check that your avatar pack isn't baked into it.</p>
+        </div>
+      </section>
+
+      <section class="stage" id="fullscreen">
+        <div class="stage-head"><span class="stage-num">08</span><h2>Full screen, and the 80-pixel lesson in taste</h2></div>
+        <p>Out of the box, the avatar sits in a square in the middle of a round screen, which wastes a lot of a very nice panel. I asked for it to fill the whole face, "I assume that's reversible, in case it looks bad," and it was: one setting for this board (<code>.avatar_px = BSP_LCD_H_RES</code>), so the picture scales to the full 466 pixels.</p>
+        <p class="tight">That cut off Bagheera's head. So: "bring it down 120 pixels." I reflashed, looked, and saw no difference at all. A photo of the screen told Claude why. The pendant was using a different screen layout from the one it had edited, a layout with "Ready" at the top and captions below, so the offset was going nowhere. With the offset applied in the right place, 120 turned out to be <em>way</em> too low. 40 was right.</p>
+        <p class="tight">Moving the picture down left the top edge of the screen black, and Bagheera's picture has a white background. So the fix for that was to fill the screen behind the picture with the picture's own corner colour, so the white runs edge to edge. My verbatim reaction on seeing it: "oh my goodness, that looks sooo good!"</p>
+        <div class="callout">
+          <span class="tag">Sending photos beats describing pixels</span>
+          <p>Twice in this project, a phone photo of the pendant settled in one shot what a paragraph of description couldn't: which layout it was in, and exactly where a stray line was. If you're working with an agent on a screen, take the picture.</p>
+        </div>
+      </section>
+
+      <section class="stage" id="text">
+        <div class="stage-head"><span class="stage-num">09</span><h2>Text over the picture, and three small bugs</h2></div>
+        <p>Once it was connected to Muse, the firmware kept shrinking the avatar every time a reply appeared, to make room for the text, then growing it back. Constantly. It looked twitchy, and I suspected the text would fit fine without the shrinking. It did. Now the avatar stays put, and replies sit on top of it on a translucent dark pill, the way subtitles sit on a movie, so the white text reads over the white background.</p>
+        <div class="callout alert">
+          <span class="tag">Bug: the third line cut in half</span>
+          <p>Replies that ran three lines showed only the top half of the last line. The text box's height is calculated to hold exactly three lines, and the padding added for the new dark pill went <em>inside</em> that box, stealing about 8 pixels from the text. The fix puts the padding around the box instead. My bug, introduced and fixed in the same evening.</p>
+        </div>
+        <div class="callout alert">
+          <span class="tag">Bug: a thin line between "Charging" and "Ready"</span>
+          <p>Every so often a hairline appeared near the top of the screen. When idle, the avatar "breathes": it scales down a few pixels and back. The sliver of frame it uncovered was being painted black, and at the top edge that black strip landed right between two status labels. Now the uncovered edge takes the picture's corner colour too, so the line vanishes into the white.</p>
+        </div>
+      </section>
+
+      <section class="stage" id="battery">
+        <div class="stage-head"><span class="stage-num">10</span><h2>Battery vs. always-on (and fact-checking Muse)</h2></div>
+        <p>To save battery, the firmware turns Wi-Fi off completely once the screen has been off for <strong>2 minutes</strong>. Waking the screen rejoins in a few seconds, but in between, nothing from Muse can reach it. I asked Muse itself about this, and it suggested having Claude apply the SDK's <code>muse_wifi_keep_awake()</code> permanently, or turn Wi-Fi power saving off entirely.</p>
+        <div class="callout">
+          <span class="tag">AI checking AI</span>
+          <p>Muse was half right. That function exists, but it does something else: it stops the radio's power saving (the SDK uses it for video streaming). The 2-minute disconnect is a separate step that ignores it, so the pendant would still have dropped off Wi-Fi, just burning more battery until then. Power saving fully off would also keep the chip from sleeping, for an estimated 10 to 20 times faster standby drain. Claude read the code and caught the difference before anything was flashed. The lesson isn't that one assistant is smarter than the other. It's that the one reading the actual source wins.</p>
+        </div>
+        <div class="spec">
+          <div class="spec-title">Estimated standby draw, screen off (typical ESP32-S3 figures, not measured on my board)</div>
+          <div class="spec-scroll">
+            <table>
+              <tr><td>Wi-Fi off after the delay</td><td>about 2–4 mA</td></tr>
+              <tr><td>Always connected, power saving on</td><td>about 8–15 mA (roughly 3–4× the drain)</td></tr>
+              <tr><td>Always connected, power saving off</td><td>about 50–100 mA (don't)</td></tr>
+            </table>
+          </div>
+        </div>
+        <p class="tight">I took the middle road: keep power saving on and stretch the delay from 2 minutes to <strong>20</strong>. That's one constant (<code>WIFI_NAP_MS</code>) in <code>muse_input.c</code>. The pendant stays reachable through short breaks and still powers its radio down if I leave it on a table for the evening.</p>
+      </section>
+
+      <section class="stage" id="keeping">
+        <div class="stage-head"><span class="stage-num">11</span><h2>Making it stick</h2></div>
+        <p>Custom firmware has a way of quietly losing your settings the next time you rebuild from scratch. Two things prevent that here.</p>
+        <p class="tight">First, every code change is committed to its own local branch, three commits: the speaker, then the avatar and roaming fixes, then the Wi-Fi nap. Local only, on purpose: the upstream repo is Meta's public one, and pushing my pendant's personal tweaks there is a decision for another day, not something an agent should do on its own.</p>
+        <p class="tight">Second, my settings live in the board's config file in the repo, <code>devices/sdkconfig.muse-waveshare-s3-175c</code>, instead of only in the generated build config, which a clean build throws away:</p>
+        <div class="spec">
+          <div class="spec-title">My additions to the board's config</div>
+          <div class="spec-scroll">
+            <table>
+              <tr><td><code>CONFIG_MUSE_REALTIME_VOICE=y</code></td><td>live calls with Muse</td></tr>
+              <tr><td><code>CONFIG_MUSE_AVATAR_SYNC=y</code></td><td>same avatar as the phone</td></tr>
+              <tr><td><code>CONFIG_MUSE_AVATAR_ANIMATIONS=y</code></td><td>the moving avatar</td></tr>
+              <tr><td><code>CONFIG_ESP_WIFI_ENABLE_ROAMING_APP=y</code> (+ thresholds)</td><td>mesh roaming, see <a href="#roaming">stage 06</a></td></tr>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <section class="stage" id="charm">
+        <div class="stage-head"><span class="stage-num">12</span><h2>The $299 elephant in the room: Muse Charm</h2></div>
+        <p>A few days into this project, Meta announced <strong>Muse Charm</strong>, its own device made just for Muse: a pocket-sized pendant with a round OLED screen. Price: <strong>$299</strong>, which includes 12 months of Verizon 5G, after which a paid plan is required at a price Meta hasn't announced yet. (Photos are on <a href="https://about.fb.com/news/2026/12/meet-muse-charm-the-on-the-go-device-made-just-for-your-muse/">Meta's announcement</a>.)</p>
+        <p class="tight">So, naturally: how much of that does $58.55 get you?</p>
+        <div class="spec">
+          <div class="spec-title">Muse Charm vs. my $58 pendant</div>
+          <div class="spec-scroll">
+            <table class="compare">
+              <tr><th></th><th>Muse Charm</th><th>My pendant</th></tr>
+              <tr><td>Price</td><td>$299</td><td>$58.55</td></tr>
+              <tr><td>After year one</td><td>Paid plan required (price TBA)</td><td>$0: rides on my home Wi-Fi</td></tr>
+              <tr><td>Screen</td><td>2" round OLED (reported 466 × 466)</td><td>1.75" round AMOLED, 466 × 466</td></tr>
+              <tr><td>Talk to Muse, see replies</td><td>Yes</td><td>Yes</td></tr>
+              <tr><td>Live voice calls with Muse</td><td>Yes</td><td>Yes (one config line)</td></tr>
+              <tr><td>Animated avatar</td><td>Yes</td><td>Yes, a bit choppy full screen</td></tr>
+              <tr><td>Works away from home</td><td>Yes: 5G built in</td><td>Only on Wi-Fi it knows, or a phone hotspot</td></tr>
+              <tr><td>Cameras</td><td>9MP back, 5MP front</td><td>None</td></tr>
+              <tr><td>Fingerprint sensor</td><td>Yes</td><td>No</td></tr>
+              <tr><td>Battery</td><td>Up to 24 hours (Meta's figure)</td><td>LiPo connector; real-world life unmeasured</td></tr>
+              <tr><td>Wi-Fi</td><td>Wi-Fi 6, plus 5G</td><td>2.4GHz only, through a small antenna (stage 05)</td></tr>
+              <tr><td>Setup</td><td>Pair with the Muse app</td><td>Flash firmware, then pair with the Muse app</td></tr>
+              <tr><td>Who fixes it</td><td>Meta</td><td>Me, and Claude</td></tr>
+            </table>
+          </div>
+        </div>
+        <p class="tight">The headline: the Charm costs about <strong>five times</strong> as much, <strong>$240.45 more</strong>, and that's before a single month of the plan it needs after year one. For that money you get real things: it works anywhere with cell coverage, it has cameras, it's designed to be carried, and when something breaks it's somebody else's problem.</p>
+        <div class="callout">
+          <span class="tag">What you settle for at $58</span>
+          <p>Be honest with yourself about this list before you skip the Charm. The pendant is a <strong>home device</strong>: off your Wi-Fi it's a nice-looking paperweight unless your phone shares a hotspot. It has <strong>no cameras</strong>, so nothing Muse could do by seeing. Its Wi-Fi is <strong>noticeably weaker</strong> than a phone's, and you'll see that as slow replies and the occasional drop. And it's <strong>DIY</strong>: flashing firmware, reading logs, and every fix in this post was a fix someone had to make. If any of that is a dealbreaker, the Charm is the answer.</p>
+        </div>
+        <div class="callout">
+          <span class="tag">What you don't settle for</span>
+          <p>The part you look at and talk to is the same idea at a fifth of the price: a round, high-resolution OLED face with your animated Muse avatar on it, live voice conversations, and replies on screen and out loud. For something that mostly lives on my desk or around my neck at home, that's the whole point, with no subscription attached.</p>
+        </div>
+      </section>
+
+      <section class="stage" id="claude-payoff">
+        <div class="stage-head"><span class="stage-num">13</span><h2>What I'd tell you if you just bought one</h2></div>
+        <p>If you've got this board on your desk and Muse is whispering at you, here's the short version: build it yourself (Route B), turn on the speech chain, expect the Wi-Fi to be the weak link and treat the signal number as the thing to watch, and make the avatar fill the screen, because it looks fantastic.</p>
+        <div class="callout">
+          <span class="tag">The AI part, stated plainly</span>
+          <p>The home lab proved Claude could do a sysadmin's job. This one is narrower and, honestly, a little stranger: an assistant reading a C codebase for a chip I'd never heard of, finding a one-line fix the board's own defaults left switched off, and debugging a race between two Wi-Fi reconnect paths from a log it recorded while I talked. Then it went straight back to moving a picture 40 pixels because I said so. The range is the point. The same session handled the radio-protocol bug and the "the white should cover the whole face" request, and treated both as real work.</p>
+        </div>
+        <p class="tight">Fifty-eight dollars, a few evenings, zero soldering. A pendant with Bagheera's face on it that talks loudly enough to hear, and mostly stays connected. The "mostly" is the next chapter.</p>
+      </section>
+
+    </main>
+  </div>
+
+  <div class="closing">
+    <h3>Next up</h3>
+    <ul>
+      <li><span>Some days it insists it can't reach Muse until it's restarted, and restarting it is exactly what wipes the evidence. Next time I'll ask Muse to read the pendant's own connection history first</span></li>
+      <li><span>Measure the real battery cost of the 20-minute Wi-Fi nap instead of trusting the estimate</span></li>
+    </ul>
+  </div>
+</div>
+
+<script>
+(function () {
+  var links = Array.prototype.slice.call(document.querySelectorAll('.rail a'));
+  var sections = links.map(function (a) { return document.querySelector(a.getAttribute('href')); });
+  if (!('IntersectionObserver' in window) || !sections.length) return;
+  var observer = new IntersectionObserver(function (entries) {
+    entries.forEach(function (entry) {
+      var idx = sections.indexOf(entry.target);
+      if (idx === -1) return;
+      if (entry.isIntersecting) {
+        links.forEach(function (l) { l.classList.remove('active'); });
+        links[idx].classList.add('active');
+      }
+    });
+  }, { rootMargin: '-20% 0px -70% 0px' });
+  sections.forEach(function (s) { if (s) observer.observe(s); });
+})();
+</script>
+</body>
+</html>
