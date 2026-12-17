@@ -40,7 +40,7 @@
   fetch('https://romuloortiz.goatcounter.com/counter/' + encodeURIComponent(path) + '.json')
     .then(function (r) { return r.json(); })
     .then(function (d) {
-      if (d && d.count) {
+      if (d && d.count && d.count !== '0') {
         document.getElementById('visitor-counter').textContent = d.count + ' visits to this page';
       }
     })
