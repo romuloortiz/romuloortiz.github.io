@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Home Lab Build Log</title>
-<meta name="description" content="How Claude and a non-sysadmin built a self-hosted home server: the hardware, the network, the storage, and the alarms that go off when something's wrong.">
+<meta name="description" content="How Claude and a non-sysadmin built a self-hosted home server: the hardware, the network, the services, and the alarms that go off when something's wrong.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
@@ -16,14 +16,14 @@
   <header class="masthead">
     <p class="eyebrow">Home Lab — Built by Directing Claude</p>
     <h1>Five subscriptions, replaced by one box on a shelf.</h1>
-    <p class="dek">I don't have a systems administrator's background. Claude does the parts that require one — every container, every monitor, every 3am backup script, built by describing what I wanted and deciding what was right, rather than by already knowing every command myself. This is the write-up of what that actually looked like: the hardware, the network, the storage, and the alarms that go off the instant something's wrong.</p>
+    <p class="dek">I don't have a systems administrator's background. Claude does the parts that require one: every container, every monitor, every 3am backup script, built by describing what I wanted and deciding what was right. This page is what the result looks like today: the hardware, the network, the services, and the alarms.</p>
     <div class="stats">
       <div class="stat cost"><div class="v">~$3.28/mo</div><div class="l">electricity, est. @ $0.12/kWh</div></div>
       <div class="stat"><div class="v">$266.66</div><div class="l">total cost, incl. 2020 hardware</div></div>
       <div class="stat"><div class="v">2C·4T</div><div class="l">CPU, 16GB RAM</div></div>
       <div class="stat"><div class="v">1TB + 1TB</div><div class="l">RAID1 + backup disk</div></div>
-      <div class="stat"><div class="v">4 people</div><div class="l">onboarded to Nextcloud (5th pending)</div></div>
-      <div class="stat"><div class="v">1 person</div><div class="l">onboarded to Outline (9 pending)</div></div>
+      <div class="stat"><div class="v">17</div><div class="l">containers, 6 stacks</div></div>
+      <div class="stat"><div class="v">0</div><div class="l">services exposed to the public internet</div></div>
       <div class="stat"><div class="v">5 subscriptions</div><div class="l">retired: Google One, iCloud, Dropbox, Quicken, Evernote</div></div>
       <div class="stat savings"><div class="v">$27.24/mo</div><div class="l">saved — subscriptions killed</div></div>
       <div class="stat"><div class="v">Claude</div><div class="l">actual sysadmin on this project</div></div>
@@ -34,53 +34,46 @@
     <nav class="rail" aria-label="Build stages">
       <a href="#claude-intro"><span class="n">01</span> Built with Claude</a>
       <a href="#machine"><span class="n">02</span> The machine</a>
-      <a href="#os"><span class="n">03</span> Ubuntu</a>
-      <a href="#network"><span class="n">04</span> Tailscale</a>
-      <a href="#ssh"><span class="n">05</span> SSH & installing Claude</a>
-      <a href="#nextcloud"><span class="n">06</span> Nextcloud</a>
-      <a href="#firefly"><span class="n">07</span> Firefly III</a>
-      <a href="#outline"><span class="n">08</span> Outline</a>
-      <a href="#calibre"><span class="n">09</span> Calibre</a>
-      <a href="#receipts"><span class="n">10</span> The receipts</a>
-      <a href="#monitoring"><span class="n">11</span> Alerting</a>
-      <a href="#backup"><span class="n">12</span> Backups</a>
-      <a href="#updates"><span class="n">13</span> Staying current</a>
-      <a href="#hardware"><span class="n">14</span> Physical maintenance</a>
-      <a href="#claude-payoff"><span class="n">15</span> Why this is an AI story</a>
+      <a href="#foundation"><span class="n">03</span> OS, network, access</a>
+      <a href="#nextcloud"><span class="n">04</span> Nextcloud</a>
+      <a href="#firefly"><span class="n">05</span> Firefly III</a>
+      <a href="#outline"><span class="n">06</span> Outline</a>
+      <a href="#calibre"><span class="n">07</span> Calibre</a>
+      <a href="#receipts"><span class="n">08</span> The receipts</a>
+      <a href="#monitoring"><span class="n">09</span> Alerting</a>
+      <a href="#backup"><span class="n">10</span> Backups</a>
+      <a href="#updates"><span class="n">11</span> Staying current</a>
+      <a href="#hardware"><span class="n">12</span> Shutting down safely</a>
+      <a href="#claude-payoff"><span class="n">13</span> Why this is an AI story</a>
     </nav>
 
     <main class="stages">
 
       <section class="stage" id="claude-intro">
         <div class="stage-head"><span class="stage-num">01</span><h2>Read this part first: none of this was me alone</h2></div>
-        <p>Quick disclosure up front, because burying it in a closing section would undersell the actual point of this page: I don't have a systems administrator's background. Every stage that follows — the hardware call, the Docker Compose files, the security posture, the 3am cron job, the debugging stories you're about to read — happened because I directed <strong>Claude</strong>: set the goal, made the calls on tradeoffs, and reviewed the result, while Claude handled the parts that needed hands-on Linux depth, explained its reasoning when I asked, and remembered what it learned so the next problem didn't start from zero.</p>
-        <p class="tight">This isn't a "Claude helped a little" story. Claude is the operating system this whole project actually runs on top of — Ubuntu just boots the box. And it happened fast: this entire build, top to bottom, came together in a couple of weeks, not months — which is itself kind of the point. What follows is a real build log, with real hardware, real costs, real bugs, and real fixes; the difference from a normal one is that every decision point below was a conversation, not a manual I already had memorized.</p>
+        <p>Disclosure up front, because burying it at the bottom would undersell the point: I directed <strong>Claude</strong>. I set the goals, made the tradeoff calls, and reviewed the results. Claude did the parts that need real Linux depth, explained its reasoning when I asked, and remembered what it learned so the next problem didn't start from zero. The whole build came together in a couple of weeks, not months.</p>
         <div class="callout">
-          <span class="tag">What "directing Claude" actually looked like</span>
-          <p>Not prompt-once-and-pray. A running collaboration: describe the goal ("I want backups I can actually trust," "I want to know if a container dies at 2am"), let Claude propose an approach and explain the tradeoff when something sounded off, then let it write and run the actual commands — Docker Compose files, cron jobs, <code>occ</code> invocations, all of it. When things broke (and they broke — see the callouts throughout this page), Claude diagnosed it, fixed it, and turned the fix into something reusable instead of a one-time patch. That last part is the piece that compounds, and it's the part a search engine never does for you.</p>
+          <span class="tag">What "directing Claude" looks like</span>
+          <p>A running collaboration, not prompt-once-and-pray. I describe the goal ("I want backups I can actually trust," "I want to know if a container dies at 2am"), Claude proposes an approach and explains the tradeoffs, then writes and runs the actual commands. When something breaks, Claude diagnoses it and turns the fix into something reusable: a named, self-verifying procedure instead of a one-time patch.</p>
         </div>
       </section>
 
       <section class="stage" id="machine">
         <div class="stage-head"><span class="stage-num">02</span><h2>The machine</h2></div>
-        <p>Nothing exotic, and not a fresh purchase either — the core of this box is a mini PC that's been running since 2020, given a second job instead of a trip to e-waste. Claude was the one who talked me out of buying anything new for the compute layer at all, once it walked through the actual case for reusing a 2020 desktop over a Raspberry Pi or a fresh NUC: the value of a home lab is uptime, not horsepower, and this six-year-old hardware still has plenty of the former left in it — bragging rights about teraflops can wait for a machine that isn't older than some of the subscriptions it just replaced.</p>
-        <div class="callout">
-          <span class="tag">Second life, not a purpose-bought server</span>
-          <p>The mini PC and its SSD go back to 2020, bought as an everyday Windows 10 desktop — nothing to do with this project at the time. When its CPU generation turned out to fall just short of Windows 11's hardware requirements, it was headed for e-waste for a licensing reason, not a broken one: nothing about the machine had actually failed. Wiped, put on Ubuntu, and repointed at a job it's genuinely well-suited for — sitting in a closet running lightweight services 24/7 — it got years of useful life back instead of a landfill, with Claude walking through the actual install and LUKS disk-encryption setup step by step — exactly the kind of one-shot, don't-get-it-wrong task where having someone who's done it a thousand times beats winging it from a wiki page. Everything else in the build below (RAM, the RAID enclosure, the data drive) was bought new, specifically for this.</p>
-        </div>
+        <p>A 2020 mini PC given a second job. It was bought as an everyday Windows 10 desktop and fell just short of Windows 11's CPU requirements, so it was headed for e-waste without ever having broken. Claude talked me out of buying anything new for compute: a home lab's value is uptime, not horsepower. Wiped, encrypted, and put on Ubuntu, it now sits in a closet running lightweight services 24/7. Everything else (RAM, the RAID enclosure, the data and backup drives) was bought new for this.</p>
         <div class="spec">
           <div class="spec-title">Hardware</div>
           <div class="spec-scroll">
             <table>
               <tr><td>CPU</td><td>2 cores / 4 threads</td></tr>
-              <tr><td>Memory</td><td>16GB (upgraded from 7GB, 2026‑08‑28)</td></tr>
+              <tr><td>Memory</td><td>16GB</td></tr>
               <tr><td>OS disk</td><td>223GB SSD — LUKS‑encrypted (dm‑crypt + LVM)</td></tr>
               <tr><td>Data disk</td><td>1TB hardware RAID1 enclosure, 2 disks mirrored → ~916GB usable, ext4</td></tr>
-              <tr><td>Backup disk</td><td>1TB 2.5" 5400RPM SATA HDD (Toshiba MQ04ABF100) in a separate USB 3.0/UASP enclosure (ORICO 25PW1‑U3) → ~916GB usable, ext4, mounted at <code>/mnt/exthdd1tb</code>, dedicated to backups only</td></tr>
+              <tr><td>Backup disk</td><td>1TB 2.5" SATA HDD in a separate USB 3.0/UASP enclosure → ~916GB usable, ext4, dedicated to backups only</td></tr>
             </table>
           </div>
         </div>
-        <p class="tight">Three separate drives, three separate jobs: the OS lives on its own encrypted disk so a stolen or discarded drive doesn't leak anything; the RAID1 volume holds the data that actually matters and survives a single-disk failure; the USB drive never holds anything except backups, so a bad <code>rm -rf</code> on the main box can't take the backup with it. That's the kind of layered reasoning Claude walks through by default when asked for a storage layout, not something I had to specifically request.</p>
+        <p class="tight">Three drives, three jobs. The OS disk is encrypted, so a stolen or discarded drive leaks nothing. The RAID1 volume holds the data that matters and survives a single-disk failure. The backup drive holds nothing but backups, so a bad <code>rm -rf</code> on the main box can't take the backups with it. Both external drives mount by filesystem UUID with <code>nofail</code>, so USB re-enumeration at boot can't swap them around, and a missing drive can't hang the boot.</p>
         <div class="spec">
           <div class="spec-title">Build cost</div>
           <div class="spec-scroll">
@@ -96,40 +89,31 @@
             </table>
           </div>
         </div>
-        <p class="tight">The "2020" rows are what those two parts actually cost back then, carried forward for a true total rather than pretending this was a from-scratch build — the mini PC and its SSD were already doing a different job (see above). RAM, the RAID enclosure, both mirror-pair data drives, and the backup drive were the real new spend, bought specifically to turn a retired desktop into a server. The router it sits behind wasn't bought at all, and neither were the monitor, keyboard, and mouse now bossing the box around — all three items scavenged from a previous desktop that went kaput years ago (the same one the mini PC had originally been drafted in to replace), rescued from a closet instead of a landfill. The backup drive itself started out the same way — a spare 250GB USB HDD pulled from that same drawer — and did the job for a while, right up until the actual data on the RAID volume outgrew what a free drive from a drawer was ever going to comfortably hold. The first attempt at a proper 1TB replacement, an all-in-one iOmega external, never actually made it here — lost in the mail somewhere between the warehouse and this closet, and refunded rather than reshipped. What replaced the replacement is a bare 2.5" drive and a separate USB enclosure bought as two line items instead of one, for a combined $32.01 — a few dollars more than the original single-box drive would've cost, but with the drive and the enclosure now independently swappable if either one ever fails, instead of a sealed unit where a dead USB bridge takes a perfectly good drive down with it. Tax included where the receipt broke it out; call it a rounding error either way.</p>
+        <p class="tight">The 2020 rows are what those parts cost then, carried forward for an honest total. The router, monitor, keyboard, and mouse were scavenged from an older dead desktop and aren't counted. The backup drive and its enclosure are bought as two parts on purpose, so either can be replaced independently if one fails.</p>
       </section>
 
-      <section class="stage" id="os">
-        <div class="stage-head"><span class="stage-num">03</span><h2>Ubuntu, and why it's boring on purpose</h2></div>
-        <p>Running <strong>Ubuntu 26.04.1 LTS</strong> ("Resolute Raccoon") — Claude's actual recommendation the moment it was asked "which distro for a box I'm not going to touch for years," and the reasoning held up: a five-year support window means this box can sit unattended for years without an OS-level end-of-life forcing a rebuild, which matters a lot more on a machine nobody looks at daily than it does on a laptop.</p>
-        <p class="tight">The other reason is unglamorous but real: when something breaks at 11pm, Ubuntu has the largest pile of Stack Overflow answers of any Linux distro. In practice, though, "ask Claude" beat "search Stack Overflow" every single time it actually came up — the pile of answers matters a lot less when the thing reading them for you already has, and can tell you which of them are outdated. For a one-person ops team, that's worth more than any technical edge a more "correct" distro might offer. Arch users, look away now.</p>
-      </section>
-
-      <section class="stage" id="network">
-        <div class="stage-head"><span class="stage-num">04</span><h2>Networking: Tailscale instead of port-forwarding</h2></div>
-        <p>The box joined a personal <strong>Tailscale</strong> network — a mesh VPN built on WireGuard. Every device that needs to reach the server (laptop, phone, tablet) gets its own private key and its own <code>100.x.x.x</code> address on the tailnet; the devices talk to each other directly over an encrypted tunnel, brokered by Tailscale's coordination servers but never routed through them. This wasn't a decision made by reading a security blog post — it came out of asking Claude to actually walk through the risk of forwarding a port at all, and "zero inbound ports, ever" was the answer that won.</p>
-        <div class="callout">
-          <span class="tag">Security consideration</span>
-          <p>Zero inbound ports are opened on the home router, and nothing is port-forwarded — the box is never directly reachable by its home IP. Most services are reachable only from devices already authenticated into the tailnet. The exceptions are deliberate and counted: two services (Outline and Authentik) are published to the public internet through <strong>Tailscale Funnel</strong>, which relays traffic through Tailscale's edge rather than opening a door on the router (see the table below, and the Outline stage for why). Somewhere out there a bot is dutifully knocking on every port of this IP address and getting nothing but silence for its trouble — a meaningfully smaller attack surface than the traditional homelab approach of forwarding ports and locking things down with a firewall and fail2ban after the fact.</p>
-        </div>
-        <p class="tight">It also scales for free: Tailscale's Personal plan covers the account holder plus 5 more people (6 total) with no cap on devices per person. Right now the tailnet already has 3 logins and 8 devices on it — laptops, phones, a tablet — at zero cost, which still leaves headroom, but not infinite headroom: every new invite is a deliberate call against that ceiling, not a default yes.</p>
+      <section class="stage" id="foundation">
+        <div class="stage-head"><span class="stage-num">03</span><h2>OS, network, and access</h2></div>
+        <p><strong>Ubuntu 26.04 LTS.</strong> Claude's recommendation for "a box I won't touch for years": a five-year support window means no forced rebuild, and it has the largest pile of answers for when something breaks at 11pm. In practice, "ask Claude" has beaten searching those answers every time.</p>
+        <p><strong>Tailscale instead of port-forwarding.</strong> The box is on a personal Tailscale network, a WireGuard-based mesh VPN. Every device that needs it (laptops, phones, tablet) gets its own key and a <code>100.x.x.x</code> address, and traffic runs directly between devices over encrypted tunnels. No inbound ports are open on the home router, so the box is never reachable by its home IP, and <strong>nothing is published to the public internet</strong>. Every service is reachable only from devices signed into the tailnet. The free Personal plan covers 6 people with unlimited devices; the tailnet currently has 3 logins and 8 devices.</p>
+        <p class="tight"><strong>SSH, then Claude Code.</strong> <code>openssh-server</code> is reachable only over the tailnet, so the default config needs no extra hardening. The next thing installed over that SSH session was <strong>Claude Code</strong>, which is the day-to-day administrator for everything below.</p>
         <div class="spec">
           <div class="spec-title">Every service, its port, and who can reach it</div>
           <div class="spec-scroll">
             <table>
-              <tr><td>Nextcloud</td><td><code>8080</code> (HTTP) &middot; <strong>HTTPS via Tailscale Serve on <code>8444</code></strong> &mdash; tailnet only, not public</td></tr>
-              <tr><td>Outline</td><td><code>8084</code> (HTTP) &middot; <strong>Funnel on <code>443</code></strong> &mdash; public HTTPS</td></tr>
-              <tr><td>Authentik</td><td><code>9000</code> / <code>9443</code> &middot; <strong>Funnel on <code>8443</code></strong> (to <code>9000</code>) &mdash; public HTTPS</td></tr>
-              <tr><td>Firefly III</td><td><code>8083</code> &mdash; tailnet only</td></tr>
-              <tr><td>ntfy</td><td><code>8081</code> &mdash; tailnet only</td></tr>
-              <tr><td>Calibre-Web-Automated</td><td><code>8085</code> &mdash; tailnet only</td></tr>
-              <tr><td>Calibre desktop (KasmVNC)</td><td><code>8181</code> (plus <code>8082</code>) &mdash; tailnet only</td></tr>
-              <tr><td>Beszel hub / agent</td><td><code>8090</code> / <code>45876</code> (host network) &mdash; tailnet only</td></tr>
-              <tr><td>Uptime Kuma</td><td><code>3001</code> (host network) &mdash; tailnet only</td></tr>
+              <tr><td>Nextcloud</td><td><code>8080</code> (HTTP) &middot; HTTPS via Tailscale Serve on <code>8444</code></td></tr>
+              <tr><td>Outline</td><td><code>8084</code> (HTTP) &middot; HTTPS via Tailscale Serve on <code>443</code></td></tr>
+              <tr><td>Authentik</td><td><code>9000</code> / <code>9443</code> &middot; HTTPS via Tailscale Serve on <code>8443</code></td></tr>
+              <tr><td>Firefly III</td><td><code>8083</code></td></tr>
+              <tr><td>ntfy</td><td><code>8081</code></td></tr>
+              <tr><td>Calibre-Web-Automated</td><td><code>8085</code></td></tr>
+              <tr><td>Calibre desktop (KasmVNC)</td><td><code>8181</code> (plus <code>8082</code>)</td></tr>
+              <tr><td>Beszel hub / agent</td><td><code>8090</code> / <code>45876</code> (host network)</td></tr>
+              <tr><td>Uptime Kuma</td><td><code>3001</code> (host network)</td></tr>
             </table>
           </div>
         </div>
-        <p class="tight">Three flavors of reachability, in descending order of exposure: <strong>Funnel</strong> (public internet, real certificate, no client needed), <strong>Serve</strong> (real HTTPS certificate, but only for devices on the tailnet), and plain HTTP on the tailnet IP. Nextcloud got the middle option on <code>8444</code> when an outside integration insisted on a credential-safe HTTPS page — the password never travels over an unencrypted hop, and the service still isn't public. Databases and Redis sit on internal Docker networks and publish no host ports at all.</p>
+        <p class="tight">All tailnet-only. <strong>Serve</strong> gives a service a real HTTPS certificate that only tailnet devices can reach, which matters for password pages and for installing Outline as an app. Databases and Redis sit on internal Docker networks and publish no host ports. One quirk worth knowing: Outline sends an HSTS header scoped to the hostname rather than the port, so a browser that loads Outline over HTTPS will refuse plain HTTP to the other services on the same hostname. Clear the HSTS entry, or use the raw Tailscale IP for those.</p>
         <div class="mesh">
           <span class="chip you">home-server</span>
           <span class="chip">iphone</span>
@@ -142,156 +126,101 @@
         </div>
       </section>
 
-      <section class="stage" id="ssh">
-        <div class="stage-head"><span class="stage-num">05</span><h2>Remote access via SSH, then installing the actual administrator</h2></div>
-        <p>With the tailnet in place, <code>openssh-server</code> went on next — this is what actually lets the box get administered from anywhere, instead of requiring a keyboard plugged into it. The daemon itself binds normally; what makes it safe is that nothing upstream ever forwards a connection to it from the open internet, so in practice it's reachable only over the tailnet's private address space, from devices that are already trusted. Confirming that the default config didn't need anything hardened beyond what the tailnet already provides took a few minutes of back-and-forth with Claude, not an afternoon of second-guessing a hardening guide.</p>
-        <p class="tight">The very next thing installed, over that same SSH session, was <strong>Claude Code</strong> — the tool that ends up doing basically everything described on this page from this point forward, and keeps doing it: this isn't a tutorial someone graduates from, it's the actual day-to-day administrator. This is the moment "remote access" stopped meaning "a terminal I can reach from anywhere" and started meaning "an admin I can reach from anywhere."</p>
-      </section>
-
       <section class="stage" id="nextcloud">
-        <div class="stage-head"><span class="stage-num">06</span><h2>Nextcloud: the iCloud/Google One killer</h2></div>
-        <p>Nextcloud runs in Docker, with its file storage pointed straight at the RAID1 mount — so every photo and document rides on mirrored disks from day one, not as an afterthought. Five accounts live on it: me, my wife, my 14-year-old son, and both of my parents. Four have moved in. The fifth is my wife's, and it'll happen when it happens — I've been married long enough to know better than to rush her onto a schedule I made up.</p>
-        <p class="tight">Photo libraries have been migrated in from <strong>iCloud</strong>, <strong>Google Photos</strong>, and — as of the last one to fall — <strong>Dropbox</strong>, each one moved over by an extract/process/filter/upload pipeline Claude wrote and ran, not a manual drag-and-drop through three different web UIs. One self-hosted app has now fully replaced three separate subscriptions — <strong>Google One</strong> (the one plan covering both Google Photos and Google Drive — they're not two subscriptions, just two faces of the same one), <strong>iCloud</strong> storage, and <strong>Dropbox</strong> — for the cost of the electricity to run the box.</p>
+        <div class="stage-head"><span class="stage-num">04</span><h2>Nextcloud: the iCloud/Google One/Dropbox killer</h2></div>
+        <p>Nextcloud runs in Docker with its file storage on the RAID1 mount. Five accounts: me, my wife, my 14-year-old son, and both of my parents. Four have moved in; my wife's will happen when it happens. Photo libraries came in from <strong>iCloud</strong>, <strong>Google Photos</strong>, and <strong>Dropbox</strong> through an extract/process/filter/upload pipeline Claude wrote and ran. One app now replaces three subscriptions.</p>
         <div class="callout">
-          <span class="tag">What this actually gets you</span>
-          <p>Nextcloud on its own is the file-storage layer — a self-hosted Dropbox: folders, sync, sharing, access from any device. What turns that into an actual iCloud/Google Photos replacement is two apps riding on top of it. <strong>Memories</strong> is the photo experience: a timeline you scroll by date, map view by location, and — because <strong>Recognize</strong> runs the ML side of it — automatic face grouping and object/scene tagging, the same conveniences the big-tech photo apps use to sell you on staying put. <strong>Groupware</strong> (calendar, contacts, mail) is the other half: point your phone's native calendar and contacts apps at it over the same open standards (CalDAV/CardDAV) any client already speaks, and Google Calendar or iCloud Calendar quietly stop being load-bearing. None of this needs a browser day-to-day — Nextcloud's own iOS app handles it, including camera-roll auto-upload, so photos land on your own server the moment they're taken, the same way iCloud Photos or Google Photos would do it automatically in the background.</p>
+          <span class="tag">What it actually gets you</span>
+          <p>Nextcloud itself is the file layer: folders, sync, sharing. Two apps make it a real iCloud/Google Photos replacement. <strong>Memories</strong> is the photo timeline (by date, by map), and <strong>Recognize</strong> adds ML face grouping and object/scene tagging. <strong>Groupware</strong> (calendar, contacts, mail) works with the phone's native apps over CalDAV/CardDAV. Nextcloud's iOS app handles camera-roll auto-upload, so photos land on this server the moment they're taken.</p>
         </div>
-        <div class="callout">
-          <span class="tag">The "cost of electricity" line, quantified</span>
-          <p>Because a build log that just asserts "electricity is basically free" and moves on isn't actually a build log — it's a vibe. Working estimate at $0.12/kWh: roughly <strong>35-40W continuous draw</strong>, and the two spinning 7200RPM drives in the RAID enclosure are the real power hog here (~18W of it), not the low-power laptop chip actually doing the computing (~15-20W). That works out to about <strong>$3-4 a month</strong> — call it $40/year to retire three subscriptions that would've cost that much in a single week. Still waiting on an actual Kill-A-Watt reading to replace "estimate" with "measured," but the receipts-obsessed instinct of this whole page demanded a number instead of a shrug.</p>
-        </div>
+        <p class="tight">Two customizations keep it working. A small custom image adds <code>ffmpeg</code>, and the preview-provider config enables HEIC and video, because Nextcloud's defaults skip both and Memories silently never indexes those files. An hourly job repairs orphaned preview rows. <strong>Electricity:</strong> roughly 35-40W continuous (the two 7200RPM drives are about 18W of it), so about <strong>$3-4 a month</strong>, or ~$40 a year, against three subscriptions retired. That's an estimate until a Kill-A-Watt says otherwise.</p>
       </section>
 
       <section class="stage" id="firefly">
-        <div class="stage-head"><span class="stage-num">07</span><h2>Firefly III: the Quicken killer</h2></div>
-        <p>The newest addition, and the reason the subscription count in the header didn't stop at three: <strong>Firefly III</strong>, a self-hosted, double-entry personal finance manager, replacing a Quicken subscription the same way Nextcloud replaced the cloud-storage stack — one self-hosted app, zero recurring cost, and one fewer company that gets to email me about a price increase.</p>
+        <div class="stage-head"><span class="stage-num">05</span><h2>Firefly III: the Quicken killer</h2></div>
+        <p><strong>Firefly III</strong> is a self-hosted double-entry personal finance manager: every account in one place, budgets that reconcile against real transactions, net worth over time, and no bank-login aggregator in the middle. It has no official mobile app but a fully open API, so <strong>Abacus</strong>, a native third-party iOS client, sits on the phone.</p>
         <div class="spec">
-          <div class="spec-title">Three containers, same shape as Nextcloud plus one extra</div>
+          <div class="spec-title">Three containers</div>
           <div class="spec-scroll">
             <table>
-              <tr><td>app</td><td>The web app itself — same db+app split Nextcloud uses</td></tr>
-              <tr><td>db</td><td>MariaDB, pinned to the same tag Nextcloud's DB already uses, so only one image tag needs tracking instead of two</td></tr>
-              <tr><td>cron</td><td>A tiny container whose only job is pinging Firefly's own cron endpoint once a day, for recurring transactions and scheduled rules — Nextcloud doesn't need this piece, Firefly ships it as part of its own recommended setup</td></tr>
+              <tr><td>app</td><td>The web app</td></tr>
+              <tr><td>db</td><td>MariaDB, on the same pinned tag as Nextcloud's DB so only one image tag needs tracking</td></tr>
+              <tr><td>cron</td><td>A tiny sidecar that pings Firefly's cron endpoint daily for recurring transactions and rules</td></tr>
             </table>
           </div>
         </div>
-        <p class="tight">Uploaded attachments and the database both live on the RAID mount, not a Docker-managed volume — the same "data lives where it can actually be backed up" rule Nextcloud follows — which is also why Firefly slotted straight into the existing nightly backup run (see <a href="#backup">Backup strategy</a>, next) instead of needing a system of its own.</p>
-        <div class="callout alert">
-          <span class="tag">Environment quirk — sudo has no terminal here</span>
-          <p>Creating the RAID-side data directories needed <code>sudo</code>, and it turned out neither an automated command nor even the human typing it directly into the same terminal session could get sudo a real controlling TTY to authenticate against — a hard limitation of this particular setup, not a permissions mistake. The kind of environment-specific gotcha that would've eaten an evening of guessing on my own; Claude narrowed it down to "this session has no TTY" in a couple of exchanges. The fix was mundane once identified: open a genuinely separate terminal, outside that session entirely, and run it there. Worth remembering before assuming any future <code>sudo</code> step will just work the same way everything else here does.</p>
-        </div>
-        <div class="callout">
-          <span class="tag">A health check that actually checks something</span>
-          <p>Firefly ships a dedicated <code>GET /health</code> route that runs a real database query (not just "is the process alive") and returns plain-text <code>OK</code>. Plain text, notably — not JSON like the other services' health checks, which matters for wiring it into Uptime Kuma: it needs an <strong>HTTP(s) - Keyword</strong> monitor (keyword <code>OK</code>), not a JSON Query monitor, or the check would fail to parse a response that was never JSON in the first place. Docker Container monitors cover all three containers the same way Nextcloud's two do.</p>
-        </div>
-        <p class="tight">First boot took several minutes longer than Nextcloud's did — not a hang, just Firefly running its entire historical migration-and-upgrade chain in sequence on what was, seconds earlier, an empty database. Steady progress in the logs, not silence, is what that looks like from the outside — worth checking before assuming a slow first boot means a broken one.</p>
-        <div class="callout">
-          <span class="tag">What this actually gets you</span>
-          <p>Firefly III is a real double-entry personal finance manager — the Quicken/YNAB category: every checking, savings, and credit card account in one place, budgets that actually reconcile against real transactions, and a genuine picture of net worth over time, not just a balance number per app. The bigger difference from a cloud finance app is what it doesn't ask for: no bank-login aggregator service sitting between your accounts and the dashboard, no third party whose business model depends on categorizing your spending. Firefly itself has no official mobile app, which sounds like a gap until you notice it's a fully open API instead — <strong>Abacus</strong>, a well-regarded third-party iOS client, is what actually sits on the phone here, and it's a properly native experience: add a transaction between calls, check a balance at checkout, without ever opening a browser. Self-hosted backend, best-of-breed client, no single company owning both ends.</p>
-        </div>
+        <p class="tight">Attachments and the database live on the RAID, not a Docker-managed volume, so they fit into the nightly backup. Health check: <code>GET /health</code> runs a real database query and returns plain-text <code>OK</code>, so Uptime Kuma watches it with a Keyword monitor rather than JSON. Quirk: <code>sudo</code> has no controlling TTY in the Claude session, so privileged steps run in a separate terminal.</p>
       </section>
 
       <section class="stage" id="outline">
-        <div class="stage-head"><span class="stage-num">08</span><h2>Outline: the Evernote killer</h2></div>
-        <p>Subscription number five: a personal Evernote plan that had been the default dumping ground for a decade of notes, and this box took it over — <strong>Outline</strong>, a self-hosted wiki, fronted by <strong>Authentik</strong> for login since Outline ships with no username/password of its own, OIDC-only. That plan won't be renewed when it next comes up — full receipts on that and the other four are <a href="#receipts">below</a>. The original ambition was bigger than one person's notes, though: turning this into a shared wiki for a work team, not just a private archive. That part went sideways in an interesting way — see the note at the end of this section.</p>
+        <div class="stage-head"><span class="stage-num">06</span><h2>Outline: the Evernote killer</h2></div>
+        <p><strong>Outline</strong> is a self-hosted wiki, and it's now my personal wiki: the place where I document all of my projects, this one included. It started life holding 483 notes from five Evernote notebooks, each in its own private collection. The migration was scripted end to end (ENEX export → Markdown → Outline API, attachments included). Outline has no passwords of its own, only OIDC, so <strong>Authentik</strong> sits in front as the identity provider, with TOTP enforced on the admin account. The Evernote plan lapses at its next renewal and won't be renewed.</p>
         <div class="spec">
           <div class="spec-title">Two stacks, six containers, one login</div>
           <div class="spec-scroll">
             <table>
-              <tr><td>authentik-server / authentik-worker</td><td>The identity provider — issues the OIDC tokens Outline checks on every login</td></tr>
-              <tr><td>authentik-postgresql</td><td>Its own dedicated database, kept separate from Outline's — an identity provider outliving the app it authenticates for is exactly the point</td></tr>
-              <tr><td>outline</td><td>The wiki itself — Node app, same db+app shape everything else on this box already follows</td></tr>
-              <tr><td>outline postgres / redis</td><td>Postgres for the documents (full-text search included, no separate search engine needed), Redis for the live-collaboration layer — real-time cursors when two people edit the same page</td></tr>
+              <tr><td>authentik-server / authentik-worker</td><td>The identity provider that issues the OIDC tokens Outline checks at login</td></tr>
+              <tr><td>authentik-postgresql</td><td>Authentik's own database, separate from Outline's</td></tr>
+              <tr><td>outline</td><td>The wiki itself (Node app); attachments on local disk on the RAID, no S3/MinIO</td></tr>
+              <tr><td>outline postgres / redis</td><td>Postgres holds the documents (full-text search included); Redis handles live collaboration</td></tr>
             </table>
           </div>
         </div>
-        <p class="tight">Attachments use plain local-disk storage rather than S3/MinIO — Outline supports that natively now, which meant one less container than originally planned. That storage started out as a Docker-managed volume, which turned out to be its own small problem: see <a href="#backup">Backup strategy</a> for why it had to move onto the RAID before it could be backed up at all.</p>
-        <div class="callout alert">
-          <span class="tag">A field that didn't exist in the docs I'd read</span>
-          <p>First login attempt failed with Authentik logging <code>Invalid grant_type for provider</code> — not a typo in the redirect URI or a bad client secret, but an empty <code>grant_types</code> allowlist on the OAuth2 provider that this Authentik version defaults to <em>blocking everything</em> rather than allowing the standard authorization-code flow. Nothing in the setup guides I'd checked mentioned it; found it by reading Authentik's own request logs line by line rather than trusting the generic "malformed request" error the browser would have shown. Patched to explicitly allow <code>authorization_code</code> + <code>refresh_token</code> and the same redirect that failed a minute earlier sailed straight through to the real login page.</p>
+        <div class="callout">
+          <span class="tag">Bagheera writes the docs</span>
+          <p><strong>Bagheera</strong>, my personal AI assistant (Muse by Meta, <a href="pendant.html">the pendant build log has the full story</a>), lives on the tailnet as its own device. It authenticates to Outline's REST API with a token and has rights to create the hierarchy of collections and documents itself, so the wiki mostly maintains its own filing system. Nothing is reachable from outside the tailnet, so a token is the whole trust boundary.</p>
         </div>
         <div class="callout">
-          <span class="tag">Getting a teammate in without a VPN client</span>
-          <p>Tailscale-only was the starting point — reachable at a private <code>100.x</code> address, same as Beszel and Kuma, which is fine for an audience of one. A work team is a different problem: asking coworkers to install a VPN client just to open a wiki page is exactly the kind of friction that kills adoption before it starts. <strong>Tailscale Funnel</strong> solves it — publishes a service to a real public HTTPS URL, backed by an actual Let's Encrypt certificate Tailscale issues and renews automatically, no client required on the visiting end. One subtlety that isn't obvious until you hit it: OIDC login means the <em>browser</em> gets bounced to Authentik directly, not just Outline talking to it behind the scenes — so both had to go public, Outline on the default <code>443</code> and Authentik on Funnel's alternate <code>8443</code>, not just the app someone actually meant to share.</p>
+          <span class="tag">How this build was used</span>
+          <p>This instance began as a team wiki published to the public internet. Our network security team (reasonably) wouldn't approve coworkers using a service on a home connection, so the team rollout was reversed. Rather than shut it down, I turned it into my personal wiki for documenting every project, and dropped it back to tailnet-only. The lessons carried over into a real Outline deployment inside our corporate AWS account, which the team uses today. Why Outline over Joplin: a block-based editor and real-time collaboration won out over Joplin's OCR, since the use case is text search.</p>
         </div>
-        <div class="callout alert">
-          <span class="tag">2FA before exposing the identity provider, not after</span>
-          <p>Making Outline public is a normal-sized decision. Making <strong>Authentik</strong> public is a bigger one — Funnel proxies the whole port, so the entire admin interface (every login, every provider config) becomes internet-reachable, gated by nothing but one password. That one got sequenced deliberately: TOTP enforcement went on the admin account's login flow <em>before</em> the Authentik funnel command ran, not as a follow-up. Turned out Authentik already ships an MFA-validation stage in its default login flow — just quietly configured to <code>skip</code> when no device is registered, meaning it was doing nothing at all until pointed at the TOTP setup stage explicitly and switched to force enrollment instead.</p>
-        </div>
-        <p class="tight">Bonus fix that fell out of going public anyway: Chrome and Safari both refuse to install a page as a PWA over plain HTTP on anything but <code>localhost</code> — found that out the hard way installing Outline as a Dock app before Funnel existed, watched Chrome flag it insecure, uninstalled it. A real certificate was always going to be needed for that to work cleanly; Funnel just meant it arrived as a side effect of solving team access, not a separate certificate-wrangling exercise.</p>
-        <div class="callout alert">
-          <span class="tag">The free certificate came with a trap door</span>
-          <p>A day after Funnel went live: every other service on this box — Nextcloud, Beszel, ntfy, Kuma, all plain HTTP — started throwing "this site can't provide a secure connection" from a laptop that had been working fine. Nothing was actually broken; every server answered instantly over plain HTTP when tested directly. The cause was one response header: Outline ships Helmet's default <code>Strict-Transport-Security: max-age=15552000; includeSubDomains</code> (180 days) with no setting to turn it off. HSTS is scoped to the <em>hostname</em>, not the port — so the instant that laptop's browser loaded the Outline Funnel URL once, it cached "always HTTPS for this hostname, no matter what port," and started silently upgrading every plain-HTTP request to every other service sharing that same tailnet hostname, hitting ports with no TLS listener at all. Fixable per-browser (clear the cached HSTS entry for the host), but the durable fix needs no cert wrangling: reach the plain-HTTP services by the raw Tailscale IP instead of the hostname going forward — HSTS doesn't follow you to a different literal address, only the exact host string that set it.</p>
-        </div>
-        <div class="callout">
-          <span class="tag">Why Outline over the more Evernote-shaped options</span>
-          <p>Joplin was the closer match on paper — it imports Evernote's <code>.enex</code> export format natively, Outline doesn't. It also does something Outline can't: OCR on scanned images and PDFs, turning a photographed receipt into a searchable note, the closest open-source answer to one of Evernote's actual signature features. It lost anyway, for one reason — the use case here is plain text search, not image search, and once OCR was off the table the rest of the comparison wasn't close: Outline's editor is a real block-based WYSIWYG (the Notion-shaped kind), it does genuine same-page real-time collaboration instead of Joplin's notebook-level sync, and self-hosting it is free for internal team use under its BSL license — the company's own pricing page only advertises the paid tiers, which is marketing, not the license terms.</p>
-        </div>
-        <div class="callout">
-          <span class="tag">Claude gets a key to the wiki too</span>
-          <p>Outline shipped a first-party MCP server in early 2026 — flip on <strong>Settings → AI → MCP</strong> and Claude can search, read, and write documents directly, no separate integration to build. Auth is per-user OIDC through the browser, same login every teammate already has, not one shared token — so Claude acting on the wiki is scoped to whatever that person could already see.</p>
-        </div>
-        <p class="tight">Migration's done: all 5 Evernote notebooks — 483 notes total — converted and imported, each into its own private collection, access handed out group-by-group rather than one flat shared space. The largest single notebook was 415 notes deep and surfaced three real bugs a smaller test run never would have (API rate limits, Outline's 100-character title cap, a pagination bug in the migration script itself that quietly duplicated 86 already-imported notes on a resumed run) — every one caught by the same habit: re-scan everything for broken links and duplicate titles after the fact, rather than trust a clean-looking log.</p>
-        <div class="callout alert">
-          <span class="tag">The part where corporate network security said no</span>
-          <p>The team-wiki ambition hit a wall almost immediately: our network security team wouldn't sign off on coworkers accessing a service hosted on someone's home internet connection, full stop, no matter how solid the Tailscale/Authentik/2FA stack behind it actually was — a completely reasonable call for a corporate knowledge base, home lab or not. So the team rollout got reversed the same week it launched, and this instance went back to being exactly what it started as: my own private Evernote replacement, still holding all 483 notes.</p>
-          <p>But the build itself didn't go to waste. Every lesson from standing this up — the OIDC provider, the grant-type gotcha, the 2FA-before-going-public sequencing, all of it — became the blueprint for doing it properly: a real self-hosted Outline instance on an EC2 box inside our corporate AWS account, built on exactly what this homelab experiment proved out first. That's the version the team actually uses now. And it's still what gets credit for the Evernote line in the receipts below — my own subscription won't be renewed when it next comes due, precisely because this "failed" home lab experiment worked well enough to become someone else's production deployment.</p>
-        </div>
+        <p class="tight">Two quirks worth knowing. Authentik's OAuth2 providers created through its API default to an empty <code>grant_types</code> list, which silently blocks every login until <code>authorization_code</code> and <code>refresh_token</code> are set. And Outline's server-to-Authentik token calls go to Authentik's host port directly, while the browser-facing redirects use the HTTPS name.</p>
       </section>
 
       <section class="stage" id="calibre">
-        <div class="stage-head"><span class="stage-num">09</span><h2>Calibre: no subscription killed, just a long-overdue card catalog</h2></div>
-        <p>Not every stage on this page is about a bill going away. Somewhere in a Nextcloud folder from years ago sat a genuine, complete little Calibre library — 92 epubs, proper author folders, its own <code>metadata.db</code> — that had just been sitting there, un-opened, un-organized, un-anything, for years. This stage doesn't retire a subscription; it retires a "someday" that had been on the list since before this whole box existed.</p>
+        <div class="stage-head"><span class="stage-num">07</span><h2>Calibre: no subscription killed, just a card catalog</h2></div>
+        <p>A years-old library of 92 epubs sat in a Nextcloud folder, never opened. It now has a proper catalog. No dollar figure here, and that's fine.</p>
         <div class="spec">
           <div class="spec-title">Two containers, one shared bookshelf</div>
           <div class="spec-scroll">
             <table>
-              <tr><td>calibre-web-automated</td><td>The everyday front door — browse, read, and an ingest folder that auto-converts and catalogs anything dropped into it, no manual import step</td></tr>
-              <tr><td>calibre-desktop</td><td>The actual full Calibre desktop app, rendered entirely in a browser tab via KasmVNC — for the metadata-wrangling and format-conversion work the web UI was never meant to do</td></tr>
+              <tr><td>calibre-web-automated</td><td>The everyday front door: browse, read, and an ingest folder that auto-converts and catalogs anything dropped in</td></tr>
+              <tr><td>calibre-desktop</td><td>The full Calibre desktop app in a browser tab via KasmVNC, for metadata and format-conversion work</td></tr>
             </table>
           </div>
         </div>
-        <p class="tight">Both point at the same library on the RAID — not a sync, the literal same files — which sounds obvious until you notice the two containers mount it at two different internal paths. Calibre's own first-run wizard defaults to a path that would've quietly created a second, disconnected library instead of opening the real one.</p>
-        <div class="callout">
-          <span class="tag">The metadata trade-off</span>
-          <p>That old library's <code>metadata.db</code> could have been merged in whole — tags, ratings, series, all of it. Went the simpler route instead: copy just the 92 epub files into the ingest pipeline and let it re-derive everything fresh from each book's own embedded data. Traded a decade of possible personal tagging for zero setup complexity, eyes open about the trade. All 92 imported clean on the first pass; the only cleanup needed afterward was deleting Calibre's own auto-generated demo book and one genuine duplicate of a book the ingest had already caught.</p>
-        </div>
-        <div class="callout alert">
-          <span class="tag">The container that looked fine and wasn't</span>
-          <p>Hours after that 92-book import finished, routine monitoring setup turned up something <code>docker ps</code> had been quietly hiding: the reading app's container still said "Up," but its own healthcheck had been failing for roughly seven straight hours. The web process was alive, just wedged — stuck handling its own internal bookkeeping calls from that big sequential import, no longer answering anything new, silently piling up dozens of zombie healthcheck processes inside the container while looking perfectly healthy from the outside. A plain restart cleared it instantly, and the library itself was never at risk — the book data had already been safely written; it was only the live web server's request handling that had choked. Filed away as the reminder it is: "the container says Up" and "the app inside is actually working" are two different claims, and only one of them was being checked before this.</p>
-        </div>
-        <p class="tight">No dollar figure for this one, and that's fine — not everything self-hosted has to be a cancelled subscription to be worth doing. Sometimes it's just a shelf of books that finally has a card catalog.</p>
+        <p class="tight">Both mount the same library on the RAID. They use different internal paths, so setting up the desktop app means pointing it at the existing library rather than letting its first-run wizard create a second one. Under a heavy bulk import, the web app's single-process server can wedge while its container still reads "Up" (the healthcheck catches it), and <code>docker compose restart cwa</code> clears it with no data loss.</p>
       </section>
 
       <section class="stage" id="receipts">
-        <div class="stage-head"><span class="stage-num">10</span><h2>The receipts</h2></div>
-        <p>Five sections up above each end with a tidy "and that killed subscription X" line, which is satisfying right up until someone (me) asks what those five subscriptions actually cost, all together, all at once. Nobody adds that up while it's still happening — you cancel them one at a time, months apart, and the total just sort of quietly stops existing. So here it is, itemized, receipts included, in the same spirit as the hardware build cost up in <a href="#machine">The machine</a>:</p>
+        <div class="stage-head"><span class="stage-num">08</span><h2>The receipts</h2></div>
+        <p>What this box stopped paying for, per year:</p>
         <div class="spec">
-          <div class="spec-title">What this box actually stopped paying for, per year</div>
+          <div class="spec-title">Annual subscription cost retired</div>
           <div class="spec-scroll">
             <table>
-              <tr><td>Google One</td><td>100GB "family" plan that wasn't fooling anyone about our actual photo-hoarding habit — one more group vacation from getting force-upgraded to the 200GB tier anyway</td><td>$29.99</td></tr>
-              <tr><td>iCloud</td><td>$0.99/mo, the toll for keeping one (1) fourteen-year-old's camera roll in Apple's good graces</td><td>$11.88</td></tr>
-              <tr><td>Quicken</td><td>Never once paid full price — whatever number Black Friday coughed up that particular year, somewhere between $30 and $40</td><td>$35.00</td></tr>
-              <tr><td>Evernote</td><td>$192 last year, $250 the year it finally got the axe — a subscription that ages like a gym membership, not wine</td><td>$250.00</td></tr>
-              <tr><td>Dropbox</td><td>Free tier — never technically "killed," just one fewer login to remember now that everything lives on Nextcloud</td><td>$0.00</td></tr>
+              <tr><td>Google One</td><td>Priced at the 200GB tier, which the 100GB plan was already heading for</td><td>$29.99</td></tr>
+              <tr><td>iCloud</td><td>$0.99/mo</td><td>$11.88</td></tr>
+              <tr><td>Quicken</td><td>Never full price; whatever Black Friday offered, $30-40</td><td>$35.00</td></tr>
+              <tr><td>Evernote</td><td>$250 at the renewal that finally got skipped ($192 the year before)</td><td>$250.00</td></tr>
+              <tr><td>Dropbox</td><td>Free tier; one fewer login</td><td>$0.00</td></tr>
               <tr class="total"><td>Total</td><td></td><td>$326.87</td></tr>
             </table>
           </div>
         </div>
-        <p class="tight">$326.87 a year in subscriptions, gone, against a box that costs roughly <a href="#nextcloud">$40 a year in electricity</a> to keep running. That's not a "well, it evens out eventually" pitch — that's an eight-to-one return before counting the fact that the box also does calendar sync, photo backup, a team wiki, and a personal finance manager none of those five subscriptions did all at once. Google One's row uses the $29.99 200GB price rather than the $19.99 we were actually paying, because the 100GB plan was already showing "storage almost full" warnings — that upgrade was a "when," not an "if." Same logic for Evernote: $250 is the number that would have actually hit the card, not the $192 from the year before. Dropbox doesn't add to the total — free is free — but it's on the list anyway, because "everything lives in one place now" is worth something even when that something is $0.00.</p>
+        <p class="tight">$326.87 a year gone, against about <a href="#nextcloud">$40 a year in electricity</a>: roughly an eight-to-one return, before counting that the box also does calendar sync, photo backup, a wiki, a finance manager, and a book catalog.</p>
       </section>
 
       <section class="stage" id="monitoring">
-        <div class="stage-head"><span class="stage-num">11</span><h2>Alerting: three containers, three different questions</h2></div>
-        <p>A server nobody's watching is a server that fails silently, usually at the worst possible moment, usually right when you're bragging about it to someone. The three-tool split below wasn't a design I brought to Claude — it's the shape it proposed after being asked "how do I actually know if any of this breaks," and it's held up ever since. Three small containers each answer a different question, and all of them funnel into the same place:</p>
+        <div class="stage-head"><span class="stage-num">09</span><h2>Alerting: three containers, three questions</h2></div>
+        <p>Claude proposed this split after I asked "how do I actually know if any of this breaks." Each container answers one question, and everything funnels into a single push channel.</p>
         <div class="spec">
           <div class="spec-title">Monitoring containers</div>
           <div class="spec-scroll">
             <table>
-              <tr><td>Beszel</td><td>Is the hardware healthy? — CPU, RAM, disk, temperature, per‑container stats</td></tr>
-              <tr><td>Uptime Kuma</td><td>Are the apps actually working? — 15 container checks, 6 real HTTP health‑check queries, 1 outbound ping to tell "server's down" apart from "internet's down"</td></tr>
-              <tr><td>ntfy</td><td>The delivery pipe — the one channel every alert, from either tool (or a cron job), gets pushed through</td></tr>
+              <tr><td>Beszel</td><td>Is the hardware healthy? CPU, RAM, disk, temperature, per‑container stats, with host-level alert rules</td></tr>
+              <tr><td>Uptime Kuma</td><td>Are the apps actually working? 26 monitors: 17 container checks, 8 real HTTP health‑check queries, and 1 outbound ping that tells "server's down" from "internet's down"</td></tr>
+              <tr><td>ntfy</td><td>The delivery pipe: every alert from either tool, or from a cron job, goes through it</td></tr>
             </table>
           </div>
         </div>
@@ -300,294 +229,113 @@
           <span class="arrow">→</span><span class="box hub">ntfy (self‑hosted)</span>
           <span class="arrow">→ over Tailscale →</span><span class="box">iPhone</span>
         </div>
-        <p class="tight">ntfy itself is self-hosted with no public address, so the phone subscribes to it over the tailnet's private hostname. The one subtlety: getting real background push on iOS required routing through the public <code>ntfy.sh</code> purely as a relay to wake Apple's push service — a self-hosted server has no way to talk to APNs directly, so ntfy.sh does that one hop on its behalf while every actual message still originates and stays on the home server. This is the kind of platform-specific wrinkle that would've cost real research time to even know existed; Claude flagged it before the push notifications ever failed to arrive, not after.</p>
+        <p class="tight">ntfy has no public address; the phone subscribes over the tailnet. iOS background push needs one hop through the public <code>ntfy.sh</code> relay to wake Apple's push service, but every message still originates on the home server. Kuma needs 5 consecutive failed checks (about 5 minutes) before it alerts, and Beszel's host-down grace is 10 minutes.</p>
         <div class="callout">
-          <span class="tag">Cron-driven, on purpose split two ways</span>
-          <p>An 8am job bundles eight separate staleness (and one disk-space) checks — OS packages and a pending-reboot flag, plus six more added since (see <a href="#updates">Staying current</a>, below) — and stays <em>silent</em> if there's nothing to report, so a clear box doesn't turn into a daily "all good!" ping nobody reads. A 3am backup job does the opposite: it sends exactly one notification every single morning, success or failure, because for a backup, silence is ambiguous rather than reassuring — you want to know it ran, not just assume it did.</p>
-        </div>
-        <div class="callout">
-          <span class="tag">What this actually gets you</span>
-          <p>None of this lives behind a browser tab you have to remember to open. Beszel and Uptime Kuma both have real iOS apps, so hardware health and uptime status are a home-screen icon away, not a bookmarked URL; ntfy's app is what actually turns its push notifications into the kind that lock-screen the phone, not an email that sits unread. The end result is a genuinely native "is my stuff okay" experience running entirely on hardware in a closet, with none of it costing a subscription or handing status data to a third party to find out.</p>
+          <span class="tag">Alert when something's wrong, report always when it's a backup</span>
+          <p>The 8am update check is <em>silent</em> if nothing needs attention, so a healthy box doesn't become a daily "all good" ping nobody reads. The 3am backup job does the opposite: exactly one notification every morning, success or failure, because for a backup, silence is ambiguous. Beszel and Uptime Kuma both have iOS apps, so status is a home-screen icon away.</p>
         </div>
       </section>
 
       <section class="stage" id="backup">
-        <div class="stage-head"><span class="stage-num">12</span><h2>Backup strategy</h2></div>
-        <p>Nightly at 3am, a script Claude wrote, tested, and then explained back line by line — until "trust me it works" turned into "I actually understand why it works" — covers every stateful service on the box, not just the apps with irreplaceable user data: <a href="#nextcloud">Nextcloud</a>'s files and database, <a href="#firefly">Firefly III</a>'s uploaded attachments and database, <a href="#outline">Outline</a>'s wiki attachments and Postgres database, <strong>Authentik</strong>'s config and its own Postgres database, and the entire monitoring stack's configuration — ntfy's subscriptions, Beszel's dashboard config, Uptime Kuma's monitor history — each kept separate on purpose, to the dedicated 1TB drive using <strong>restic</strong>:</p>
+        <div class="stage-head"><span class="stage-num">10</span><h2>Backup strategy</h2></div>
+        <p>Nightly at 3am, one script (written by Claude, then explained back to me line by line) backs up every stateful service to the dedicated 1TB drive with <strong>restic</strong>. Each source is its own restic call and its own tag, so the morning notification can report a size per source, which makes a database dump that quietly went to zero bytes easy to spot. Restic deduplicates at block level, so each night writes only what changed.</p>
         <div class="spec">
-          <div class="spec-title">Nightly backup sequence</div>
+          <div class="spec-title">What's backed up (11 tagged categories)</div>
           <div class="spec-scroll">
             <table>
-              <tr><td>1</td><td><code>mysqldump</code> the Nextcloud database to a fixed filename</td></tr>
-              <tr><td>2</td><td><code>restic backup</code> the Nextcloud data on the RAID (tagged separately)</td></tr>
-              <tr><td>3</td><td><code>restic backup</code> the Nextcloud database dump (tagged separately)</td></tr>
-              <tr><td>4</td><td><code>mysqldump</code> the Firefly III database to a fixed filename</td></tr>
-              <tr><td>5</td><td><code>restic backup</code> Firefly's uploaded attachments on the RAID (tagged separately)</td></tr>
-              <tr><td>6</td><td><code>restic backup</code> the Firefly database dump (tagged separately)</td></tr>
-              <tr><td>7</td><td><code>pg_dump</code> Outline's database — Postgres, not MariaDB, first time this script needed a different dump tool</td></tr>
-              <tr><td>8</td><td><code>restic backup</code> Outline's wiki attachments, migrated onto the RAID specifically so this backup user could read them (tagged separately)</td></tr>
-              <tr><td>9</td><td><code>restic backup</code> the Outline database dump (tagged separately)</td></tr>
-              <tr><td>10</td><td><code>pg_dump</code> Authentik's database</td></tr>
-              <tr><td>11</td><td><code>restic backup</code> Authentik's config/media directory (tagged separately)</td></tr>
-              <tr><td>12</td><td><code>restic backup</code> the Authentik database dump (tagged separately)</td></tr>
-              <tr><td>13</td><td><code>restic backup</code> ntfy's subscription/topic state (tagged separately)</td></tr>
-              <tr><td>14</td><td><code>restic backup</code> Beszel's dashboard config and history (tagged separately, excluding the agent's own SSH private key — see below)</td></tr>
-              <tr><td>15</td><td><code>restic backup</code> Uptime Kuma's monitor config and history (tagged separately)</td></tr>
-              <tr><td>16</td><td><code>restic forget --prune</code>, across all eleven categories</td></tr>
-              <tr><td>17</td><td>One ntfy notification with all eleven sizes plus the backup drive's own usage, success or fail</td></tr>
+              <tr><td>Nextcloud</td><td>Data on the RAID, plus a <code>mysqldump</code> of the database</td></tr>
+              <tr><td>Firefly III</td><td>Uploaded attachments, plus a <code>mysqldump</code></td></tr>
+              <tr><td>Outline</td><td>Wiki attachments, plus a <code>pg_dump</code></td></tr>
+              <tr><td>Authentik</td><td>Config/media directory, plus a <code>pg_dump</code></td></tr>
+              <tr><td>Monitoring</td><td>ntfy subscriptions; Beszel dashboard config and history (excluding the agent's root-only SSH key, which it re-provisions on restart); Uptime Kuma monitors and history</td></tr>
+              <tr><td>Then</td><td><code>restic forget --prune</code> (7 daily / 4 weekly / 6 monthly), and one ntfy notification with every size plus the backup drive's own usage</td></tr>
             </table>
           </div>
         </div>
-        <p class="tight">Splitting each source into its own restic call means the morning notification can report a size for each independently — useful for noticing, at a glance, if a database dump quietly went to zero bytes while its file backup looked fine. Restic deduplicates block-level, so even though the notification always shows the <em>full</em> current size of each source, the actual bytes written to the backup drive each night are just what changed. One script, one schedule, one consolidated notification — every new service (Firefly, then the monitoring stack, then Outline and Authentik) meant extending the existing run rather than standing up a parallel backup system for it, which is exactly the instinct that keeps "one script that covers everything" from quietly turning into "five scripts, three of which nobody remembers to check."</p>
-        <div class="callout">
-          <span class="tag">One deliberate exclusion, not an oversight</span>
-          <p>Beszel's data directory holds one file the backup user can't read: the beszel-agent's own SSH private key, root-owned at mode 600. Backing it up wasn't worth loosening its permissions for — losing it just means the agent container re-provisions a new one on next start, not real data loss — so it's explicitly excluded rather than silently failing the whole backup over one unreadable file restic would otherwise choke on.</p>
-        </div>
-        <div class="callout">
-          <span class="tag">Retention is back to its real schedule</span>
-          <p>7 daily / 4 weekly / 6 monthly snapshots, kept across all eleven categories — restored to that steady-state policy once the replacement 1TB drive was actually in service, after a stretch running a bare <code>keep-daily 2</code> while the old drive was too full to hold anything deeper. That replacement had a bumpy path in of its own: the first one ordered got lost in the mail and came back as a refund instead of a package; the eventual bare drive plus a separate ORICO enclosure arrived a couple weeks later — in the mailbox, in September heat, for a few hours longer than anyone would've liked. Rather than just trust a $24 eBay drive that survived a hotbox, Claude ran it through a SMART self-test before it touched any real data — which then proceeded to abort itself four times in a row for reasons that had nothing to do with the drive at all (a udev power-management daemon quietly re-enabling standby mid-test, tracked down by grepping through Beszel's own systemd journal rather than guessing). Once identified, a two-minute short self-test plus a clean, unmoving set of SMART attributes across several hours of runtime was enough to call it healthy, wipe it, and put it into service. A separate udev rule now keeps USB autosuspend permanently off for this enclosure's bridge chip (a Realtek RTL9201), independent of whatever was re-enabling drive standby mid-test — belt-and-suspenders against the same class of problem recurring quietly later. The nightly notification still reports the backup drive's own used/available/percent every run, so a repeat of the "quietly too full" problem won't go unnoticed a second time.</p>
-        </div>
-        <p class="tight">This replaced a setup that was, honestly, just RAID1 — which only protects against a single disk dying, not against a fat-fingered delete or a ransomware scenario, both of which this restic setup now actually covers via retained snapshots. "I have RAID1" is not a backup strategy, it's a very expensive way to still lose everything with extra steps and a false sense of security — a distinction Claude drew early and that reshaped the whole approach. A true offsite third copy — pushed to a remote machine over Tailscale, for a textbook 3‑2‑1 — was considered and deliberately shelved rather than left as an oversight: the remaining gap is a scenario like a house fire taking out the RAID and the backup drive together, and at that point the missing hard drive is not going to be the priority. Local RAID1 plus a dedicated backup drive is judged sufficient for the actual cost-vs-risk tradeoff here.</p>
+        <p class="tight">Everything backed up lives on the RAID rather than a Docker-managed volume, so the backup user can read it. Before it went into service, the backup drive passed a SMART self-test and a few hours of stable attributes, and a udev rule keeps USB autosuspend off for the enclosure's bridge chip. <strong>RAID1 is not a backup</strong>: it survives one dead disk, not a fat-fingered delete, which is what restic's retained snapshots cover. A true offsite third copy was considered and deliberately shelved; the remaining gap is a fire taking out both drives, and at that point the drives aren't the priority.</p>
       </section>
 
       <section class="stage" id="updates">
-        <div class="stage-head"><span class="stage-num">13</span><h2>Staying current: eight checks, one push</h2></div>
-        <p>A server that's up doesn't mean a server that's current — it just means it's up, quietly getting older and more vulnerable while looking perfectly fine from the outside. OS packages, two hand-installed CLI tools, thirteen Docker images (a pinned-version app that skips the image check entirely gets its own release check instead), Nextcloud's own app store, and — since it's the same daily cron either way — a disk-space watch that isn't really an "update" check at all, just a problem worth catching the same way. Consolidating that many unrelated staleness stories into one daily push was Claude's idea, not a design I brought to it — the ask was simply "tell me if anything on this box needs attention," and what came back was an actual system, not just a cron job.</p>
+        <div class="stage-head"><span class="stage-num">11</span><h2>Staying current: eight checks, one push</h2></div>
+        <p>"Up" doesn't mean "current." A daily 8am job bundles every kind of staleness into one push that fires only when something needs attention. Consolidating them was Claude's idea; the ask was simply "tell me if anything on this box needs attention."</p>
         <div class="spec">
           <div class="spec-title">What the 8am job checks</div>
           <div class="spec-scroll">
             <table>
-              <tr><td>OS packages</td><td><code>apt list --upgradable</code> — names each package and its version transition, not just a count</td></tr>
+              <tr><td>OS packages</td><td><code>apt list --upgradable</code>, naming each package and version transition</td></tr>
               <tr><td>Pending reboot</td><td><code>/var/run/reboot-required</code> present</td></tr>
-              <tr><td>RAID data disk</td><td>usage percent on <code>/mnt/external_raid</code> — Beszel's own disk alert only watches the root filesystem, so this mount had no coverage at all otherwise</td></tr>
-              <tr><td>CLI tool</td><td><code>npm outdated -g</code> for gemini-cli — not apt-managed, needs its own check</td></tr>
-              <tr><td>Claude Code itself</td><td>installed version vs. <code>npm view @anthropic-ai/claude-code version</code> — Anthropic's native installer isn't apt- or npm-managed either, but the npm registry's published version tracks it 1:1; the tool that runs this whole homelab checks its own freshness alongside everything else it maintains</td></tr>
-              <tr><td>Authentik</td><td>current pinned version vs. GitHub's latest release — Authentik doesn't float on <code>:latest</code> the way everything else does, so it needed its own release-comparison check rather than a digest diff</td></tr>
-              <tr><td>14 container images</td><td>local vs. registry digest — catches a rebuilt <code>:latest</code> even when the tag string never changes; grew from 8 as Firefly's cron sidecar, Outline's three containers, Authentik's DB, and Calibre's two containers each joined the fleet</td></tr>
-              <tr><td>Nextcloud apps</td><td><code>occ update:check</code> inside the container — apps version through the app store, not the image</td></tr>
+              <tr><td>RAID data disk</td><td>Usage percent on <code>/mnt/external_raid</code>, since Beszel's disk alert only watches the root filesystem</td></tr>
+              <tr><td>CLI tool</td><td><code>npm outdated -g</code> for gemini-cli, which isn't apt-managed</td></tr>
+              <tr><td>Claude Code itself</td><td>Installed version vs. the npm registry's published version; the admin checks its own freshness too</td></tr>
+              <tr><td>Authentik series</td><td>Authentik floats within a minor series (<code>AUTHENTIK_TAG</code>); this catches a new series, which needs a manual bump</td></tr>
+              <tr><td>16 container images</td><td>Local vs. registry digest after an authoritative <code>docker pull</code>, so a rebuilt <code>:latest</code> is caught even when the tag string never changes</td></tr>
+              <tr><td>Nextcloud apps</td><td><code>occ update:check</code> inside the container (apps version through the app store, not the image)</td></tr>
             </table>
           </div>
         </div>
-        <div class="callout">
-          <span class="tag">Why a :latest tag lies</span>
-          <p>A tag like <code>:latest</code> is a pointer, not a version number — the maintainer can rebuild and repoint it any day without the string changing at all. Comparing tags would miss that entirely, so the check instead diffs each image's actual content digest, before and after an authoritative <code>docker pull</code>, against what's running locally. Different digest, same tag, still an update.</p>
+        <p class="tight">Detection and remediation stay separate. The check pulls new layers but never recreates a running container. Each watched system has a one-shot, human-invoked, Claude-authored <strong>runbook skill</strong> that applies the update and then verifies itself, not just that the pull succeeded. Anything holding live data backs up first.</p>
+        <div class="spec">
+          <div class="spec-title">Update runbooks (<code>/update-*</code>)</div>
+          <div class="spec-scroll">
+            <table>
+              <tr><td><code>ntfy</code></td><td>Recreate, then send a live test push through the real topic</td></tr>
+              <tr><td><code>beszel</code></td><td>Hub and agent updated together (version drift can break their link); confirms the agent reports fresh metrics</td></tr>
+              <tr><td><code>uptime-kuma</code></td><td>Confirms the full monitor list and history survived the swap</td></tr>
+              <tr><td><code>nextcloud-db</code>, <code>firefly-db</code>, <code>outline-db</code>, <code>authentik-db</code></td><td>Back up first; recreate; confirm the app reconnects</td></tr>
+              <tr><td><code>nextcloud-container</code></td><td>Back up; <code>build --pull</code> (plain <code>build</code> reuses the stale base); checks the migration completed and that HEIC/Movie previews and <code>ffmpeg</code> survived</td></tr>
+              <tr><td><code>nextcloud-groupware</code></td><td><code>occ app:update</code> for calendar, mail, contacts, Memories, Recognize; confirms Recognize's ML models are present (no Docker image involved)</td></tr>
+              <tr><td><code>firefly</code>, <code>outline</code></td><td>Back up; recreate; check health (<code>/health</code>, <code>/_health</code>) and for a completed migration; Outline also confirms OIDC login still redirects to Authentik</td></tr>
+              <tr><td><code>firefly-cron</code>, <code>outline-redis</code></td><td>Stateless; recreate and confirm</td></tr>
+              <tr><td><code>authentik</code></td><td>Reads release notes first; server and worker together; confirms the login chain end to end</td></tr>
+              <tr><td><code>cwa</code>, <code>calibre-desktop</code></td><td>Recreate and confirm the shared library is intact</td></tr>
+            </table>
+          </div>
         </div>
-        <div class="callout alert">
-          <span class="tag">Debugging story — when the check itself was lying</span>
-          <p>First real run flagged all 6 watched images as outdated. Applying them one by one told a different story: only 2 actually were. The original check peeked at the registry digest via <code>docker manifest inspect</code>, specifically to avoid downloading anything just to check — but that endpoint served a stale digest for 4 of the 6 images, a known caching quirk on Docker Hub's manifest-list responses that a plain content pull doesn't hit, since it resolves through a different, authoritative path. Claude traced the discrepancy back to that exact caching quirk rather than just shrugging and re-running the check. A monitoring check that cries wolf is worse than no check at all — a few missed alerts erode trust faster than the alerts themselves are worth — so the fix was to stop peeking and just pull for real, diffing the digest before and after. It costs a little bandwidth on nights something's actually new; every other night it's already a no-op, since the layers are already local.</p>
-        </div>
-        <p class="tight">One image doesn't fit either pattern cleanly: the Nextcloud app container. Watching that story unfold is why a plain <code>docker pull</code> was never going to be enough for it.</p>
-        <div class="callout alert">
-          <span class="tag">Debugging story — the HEIC rabbit hole</span>
-          <p>1,553 HEIC photos from a fresh iCloud import never appeared in the photo-timeline app's feed, with zero errors anywhere. Root cause: Nextcloud only enables a narrow default set of preview handlers, and the two that matter here — HEIC images and video thumbnails — aren't in it. The timeline app checks a file's format against that same enabled list before it will even index it, so every HEIC silently got skipped before its metadata was ever read. Claude traced it by planting temporary log lines inside the app's own indexing code, because every layer looked fine in isolation — the image library decoded HEIC standalone without issue, it was only the combination that failed. That's real debugging, not a lucky guess: forming a hypothesis, instrumenting the actual code to test it, and reading the result. The config fix was one line; video thumbnails needed something the base Nextcloud image doesn't ship at all: an actual <code>ffmpeg</code> binary. Installing it by hand worked until the next container restart wiped it out — so it got baked into a small custom image instead, layered on top of the official one, that survives recreation.</p>
-        </div>
-        <p class="tight">Detection and remediation still stay deliberately separate, just with one nuance: the check itself now pulls new layers when it finds a real update (that's what the fix above requires), but it never recreates a running container on its own. Each watched system gets its own one-shot runbook for that half — Claude-authored, invoked by hand, never triggered automatically, and each one verifies itself before calling the job done rather than just trusting the pull succeeded:</p>
-        <div class="runbook">
-
-          <details>
-            <summary><span class="cmd">/update-ntfy</span><span class="desc">notification hub</span><span class="badges"><span class="chev">▸</span></span></summary>
-            <ol>
-              <li><code>docker compose pull ntfy</code> — fetch the latest image.</li>
-              <li><code>docker compose up -d ntfy</code> — recreate the container (<code>./ntfy-data</code> is a bind mount, untouched by the swap).</li>
-              <li>Confirm health: container shows "Up", and <code>curl localhost:8081/v1/health</code> returns <code>{"healthy":true}</code>.</li>
-              <li>Send a live test push through the real topic, to confirm delivery still works end-to-end, not just that the process started.</li>
-              <li>Report the before/after image digest.</li>
-            </ol>
-          </details>
-
-          <details>
-            <summary><span class="cmd">/update-beszel</span><span class="desc">hub + agent, together</span><span class="badges"><span class="chev">▸</span></span></summary>
-            <ol>
-              <li><code>docker compose pull beszel beszel-agent</code> — both images, in one step, on purpose: hub and agent are the same product, and letting one drift a version behind the other risks breaking their connection.</li>
-              <li><code>docker compose up -d beszel beszel-agent</code> — recreate both.</li>
-              <li>Confirm both containers are "Up," then check the dashboard itself shows the agent still connected and reporting fresh metrics — not just stale numbers from before the restart.</li>
-              <li>Report before/after digests for both images.</li>
-            </ol>
-          </details>
-
-          <details>
-            <summary><span class="cmd">/update-uptime-kuma</span><span class="desc">health-check dashboard</span><span class="badges"><span class="chev">▸</span></span></summary>
-            <ol>
-              <li><code>docker compose pull uptime-kuma</code>.</li>
-              <li><code>docker compose up -d uptime-kuma</code> — recreate (<code>./uptime-kuma-data</code> holds monitor config/history as a bind mount, untouched).</li>
-              <li>Confirm it's reachable and the full existing monitor list with recent check history is still there — not silently reset by the swap.</li>
-              <li>Report the before/after image digest.</li>
-            </ol>
-          </details>
-
-          <details>
-            <summary><span class="cmd">/update-nextcloud-db</span><span class="desc">MariaDB container</span><span class="badges"><span class="badge warn">backs up first</span><span class="chev">▸</span></span></summary>
-            <ol>
-              <li>Run a fresh backup right now — on top of the nightly 3am one — and confirm it actually succeeded before touching anything. This container holds live production data.</li>
-              <li><code>docker compose pull db</code>.</li>
-              <li><code>docker compose up -d db</code> — recreate (the <code>db_data</code> named volume is untouched by an image swap).</li>
-              <li>Confirm Nextcloud can still reach it: <code>occ status</code> reports <code>"installed": true</code> with no DB connection errors.</li>
-              <li>Report the before/after digest, and confirm the pre-update backup completed before declaring this done.</li>
-            </ol>
-          </details>
-
-          <details>
-            <summary><span class="cmd">/update-nextcloud-container</span><span class="desc">the custom ffmpeg image</span><span class="badges"><span class="badge warn">backs up first</span><span class="badge">rebuild, not pull</span><span class="chev">▸</span></span></summary>
-            <ol>
-              <li>Back up first — a base-image bump can carry a Nextcloud point release with a DB migration riding along.</li>
-              <li><code>docker compose build --pull</code> — the <code>--pull</code> flag is what actually fetches the newer <code>nextcloud:latest</code> base; a plain <code>build</code> would silently reuse the stale cached base layer.</li>
-              <li><code>docker compose up -d app</code> — recreate on the freshly-built image.</li>
-              <li>Confirm it came back up cleanly and check the logs for a migration that <em>completed</em> rather than got stuck — a point-release bump triggering one on first boot is expected, not a failure.</li>
-              <li>Re-verify the preview-provider config survived (<code>enabledPreviewProviders</code> still lists <code>HEIC</code> and <code>Movie</code>) and that <code>ffmpeg</code> is still on <code>$PATH</code> in the rebuilt image — both have to survive the rebuild or Memories previews silently break again.</li>
-              <li>Report the before/after digest of the <code>nextcloud:latest</code> base layer.</li>
-            </ol>
-          </details>
-
-          <details>
-            <summary><span class="cmd">/update-nextcloud-groupware</span><span class="desc">calendar, mail, contacts, memories, recognize</span><span class="badges"><span class="badge">no Docker image involved</span><span class="chev">▸</span></span></summary>
-            <ol>
-              <li><code>occ app:update --showonly</code> — see which apps actually have a pending update.</li>
-              <li>Update each one that does (<code>occ app:update &lt;app&gt;</code>), wrapped in a timeout with a resumable-download fallback for this box's occasional stalls on large app downloads.</li>
-              <li>Confirm recognize's ML models are actually present and active — faces, imagenet, landmarks, movinet, musicnn all enabled with real last-run timestamps, not just installed; download them if missing.</li>
-              <li>Re-run <code>--showonly</code> to confirm everything's current, and report what changed vs. what was already up to date.</li>
-            </ol>
-          </details>
-
-          <details>
-            <summary><span class="cmd">/update-firefly</span><span class="desc">Firefly III app container</span><span class="badges"><span class="badge warn">backs up first</span><span class="chev">▸</span></span></summary>
-            <ol>
-              <li>Back up first — a new Firefly release can carry a database migration.</li>
-              <li><code>docker compose pull app</code>.</li>
-              <li><code>docker compose up -d app</code> — recreate on the new image (uploaded attachments live on the RAID, untouched by the swap).</li>
-              <li>Confirm health: <code>curl localhost:8083/health</code> returns <code>OK</code> — this endpoint runs a real database query, not just a process check.</li>
-              <li>Check the logs for a migration that <em>completed</em> rather than got stuck, then report the before/after image digest.</li>
-            </ol>
-          </details>
-
-          <details>
-            <summary><span class="cmd">/update-firefly-db</span><span class="desc">Firefly III's MariaDB container</span><span class="badges"><span class="badge warn">backs up first</span><span class="chev">▸</span></span></summary>
-            <ol>
-              <li>Back up first — this container holds live financial data.</li>
-              <li><code>docker compose pull db</code>.</li>
-              <li><code>docker compose up -d db</code> — recreate (the data dir lives on the RAID, untouched by the swap).</li>
-              <li>Confirm Firefly can still reach it: <code>curl localhost:8083/health</code> returns <code>OK</code>.</li>
-              <li>Report the before/after digest, and confirm the pre-update backup completed before declaring this done.</li>
-            </ol>
-          </details>
-
-          <details>
-            <summary><span class="cmd">/update-firefly-cron</span><span class="desc">Firefly's cron sidecar</span><span class="badges"><span class="chev">▸</span></span></summary>
-            <ol>
-              <li>This one runs plain <code>alpine</code>, not a versioned app image — its only job is a daily <code>crond</code> ping to Firefly's own cron endpoint, no database, nothing to back up.</li>
-              <li><code>docker compose pull cron</code>, then <code>docker compose up -d cron</code> to recreate.</li>
-              <li>Confirm the crontab re-installed cleanly: logs show <code>crond</code> starting, not an error from the setup step.</li>
-              <li>Report the before/after digest of the <code>alpine</code> image.</li>
-            </ol>
-          </details>
-
-          <details>
-            <summary><span class="cmd">/update-outline</span><span class="desc">wiki app container</span><span class="badges"><span class="badge warn">backs up first</span><span class="chev">▸</span></span></summary>
-            <ol>
-              <li>Back up first — a new release can carry a DB migration.</li>
-              <li><code>docker compose pull outline</code>, then <code>docker compose up -d outline</code> to recreate (postgres/redis are separate services, untouched).</li>
-              <li>Confirm health (<code>200</code> on the public URL) and that OIDC login still redirects to Authentik correctly — the real regression risk on this one is losing the provider config across a recreate, not the container failing to start.</li>
-              <li>Report the before/after image digest.</li>
-            </ol>
-          </details>
-
-          <details>
-            <summary><span class="cmd">/update-outline-db</span><span class="desc">Outline's Postgres container</span><span class="badges"><span class="badge warn">backs up first</span><span class="chev">▸</span></span></summary>
-            <ol>
-              <li>Back up first — this holds every wiki document.</li>
-              <li><code>docker compose pull postgres</code>, then <code>docker compose up -d postgres</code> to recreate.</li>
-              <li>Confirm Outline reconnects cleanly (<code>200</code> on the public URL); reconnect the app container by hand if it logs connection errors.</li>
-              <li>Report the before/after digest, and confirm the pre-update backup completed.</li>
-            </ol>
-          </details>
-
-          <details>
-            <summary><span class="cmd">/update-outline-redis</span><span class="desc">Outline's Redis container</span><span class="badges"><span class="chev">▸</span></span></summary>
-            <ol>
-              <li>No volume, no persistent state — purely the live-collaboration pub/sub and job queue layer, so no backup step needed.</li>
-              <li><code>docker compose pull redis</code>, then <code>docker compose up -d redis</code> to recreate.</li>
-              <li>Confirm the real <code>redis-cli ping</code> healthcheck reports healthy, and that Outline itself still responds (<code>200</code>) rather than logging a dropped connection.</li>
-              <li>Report the before/after image digest.</li>
-            </ol>
-          </details>
-
-          <details>
-            <summary><span class="cmd">/update-authentik</span><span class="desc">server + worker, together</span><span class="badges"><span class="chev">▸</span></span></summary>
-            <ol>
-              <li>The odd one out on this box: no floating <code>:latest</code> tag here — Authentik pins an explicit version, so "updating" means checking GitHub's latest release and bumping that value, not just re-pulling.</li>
-              <li>Read the release notes between current and target for breaking-change callouts before proceeding.</li>
-              <li>Pull and recreate server + worker together — same image, must stay version-matched, same reasoning as Beszel's hub+agent.</li>
-              <li>Confirm Authentik's own health check passes, <em>and</em> that Outline's OIDC login still redirects through to a real login page — the actual regression risk of this update is the login chain breaking, not Authentik itself failing to boot.</li>
-              <li>Report the version bumped from/to.</li>
-            </ol>
-          </details>
-
-          <details>
-            <summary><span class="cmd">/update-authentik-db</span><span class="desc">Authentik's Postgres container</span><span class="badges"><span class="badge warn">backs up first</span><span class="chev">▸</span></span></summary>
-            <ol>
-              <li>Back up first — this holds every login and provider config for the identity provider fronting Outline (and anything else added later).</li>
-              <li><code>docker compose pull postgresql</code>, then <code>docker compose up -d postgresql</code> to recreate.</li>
-              <li>Confirm Authentik reconnects cleanly, and that login still works end to end, not just the health check.</li>
-              <li>Report the before/after digest, and confirm the pre-update backup completed.</li>
-            </ol>
-          </details>
-
-        </div>
+        <p class="tight">Two lessons are baked in. A <code>:latest</code> tag is a pointer, not a version, so the check diffs content digests. And <code>docker manifest inspect</code>, which looked like a cheap way to peek at the registry, served stale digests for 4 of the first 6 images and made the check cry wolf; pulling for real is the authoritative path.</p>
       </section>
 
       <section class="stage" id="hardware">
-        <div class="stage-head"><span class="stage-num">14</span><h2>Physical maintenance: shutting the box down safely</h2></div>
-        <p>Every update runbook above assumes the machine stays powered on. A RAM upgrade doesn't — at some point you have to actually crack the case open, which means the box has to come down for real, and "unplug it and hope" is not a runbook. That's a different problem: fifteen containers across five stacks, a RAID enclosure and a backup drive that both need to come back mounted, and a nightly backup job that isn't even a container. Two runbooks now bracket that process — authored by Claude in the same "one-shot, human-invoked, self-verifying" shape as the update skills, precisely because a real power-down was the one operation on this whole box where getting the order of steps wrong could actually lose data:</p>
+        <div class="stage-head"><span class="stage-num">12</span><h2>Shutting the box down safely</h2></div>
+        <p>A power-down is the one operation on this box where the order of steps can lose data: 17 containers across 6 stacks, two external drives that must come back mounted, and a nightly backup that isn't a container. Two Claude-authored runbooks bracket it.</p>
         <div class="runbook">
 
           <details>
             <summary><span class="cmd">/pre-shutdown-sequence</span><span class="desc">before the power comes off</span><span class="badges"><span class="chev">▸</span></span></summary>
             <ol>
-              <li>Check for a live backup — the nightly restic run is a host cron job, not a container, so <code>docker ps</code> and <code>docker compose down</code> are both blind to it. Shutting down mid-backup is a real way to get a half-written repo.</li>
-              <li>Confirm both external mounts (RAID data volume, USB backup drive) are actually present before touching anything.</li>
-              <li>Pause the 15 Uptime Kuma monitors watching Nextcloud, Firefly, Outline, and Authentik — they'd otherwise sit in a "pending" state while those containers stop, with a real (if narrow) chance of escalating into a false alert (see callout below).</li>
-              <li><code>docker compose down</code> each of the five stacks — Nextcloud, Firefly III, Outline, Authentik, monitoring — in that order.</li>
-              <li>Confirm nothing's left in <code>docker ps</code>, then hand off: the actual <code>sudo shutdown</code> has to be run by hand in its own terminal, since sudo has no controlling TTY through an automated session here (same quirk noted under Firefly III, above).</li>
+              <li>Check for a live backup with <code>pgrep -x restic</code>. It's a host cron job, so Docker is blind to it, and <code>-x</code> matches the exact process name instead of the checking command's own text.</li>
+              <li>Confirm both external mounts are present.</li>
+              <li>Pause the 19 Uptime Kuma monitors that watch services which come down individually. Kuma can't alert about an outage once its own container is gone, and a half-failed monitor mid-shutdown risks a false alert.</li>
+              <li><code>docker compose down</code> each stack: Nextcloud, Firefly III, Outline, Authentik, Calibre, then monitoring last.</li>
+              <li>Confirm <code>docker ps</code> is empty, then hand off: <code>sudo shutdown</code> runs by hand in its own terminal.</li>
             </ol>
           </details>
 
           <details>
             <summary><span class="cmd">/post-restart-sequence</span><span class="desc">after the power comes back</span><span class="badges"><span class="chev">▸</span></span></summary>
             <ol>
-              <li>Check both external mounts remounted <em>before</em> starting any container — starting Nextcloud against an empty mountpoint would look like a clean boot while quietly serving no data.</li>
-              <li><code>docker compose up -d</code> each of the five stacks — Nextcloud, Firefly III, Authentik, Outline, monitoring, in that order this time: Authentik before Outline, since Outline's login needs it reachable, the reverse of shutdown order. They were <code>down</code>ed, not just stopped, so nothing restarts on its own.</li>
-              <li>Health-check each service the same way the update runbooks do: <code>occ status</code>, the Firefly <code>/health</code> endpoint, Authentik's <code>/-/health/ready/</code>, a <code>200</code> from Outline, container status for the rest.</li>
-              <li>Resume the same 15 Kuma monitors once every app is confirmed healthy — they stay paused across the reboot otherwise, since Kuma's data survives on a bind mount.</li>
-              <li>After a RAM upgrade specifically, <code>free -h</code> to confirm the new total actually shows up.</li>
+              <li>Check both external mounts <em>before</em> starting any container. Starting Nextcloud against an empty mountpoint looks like a clean boot while serving no data.</li>
+              <li><code>docker compose up -d</code> each stack, with Authentik before Outline since Outline's login needs it.</li>
+              <li>Health-check each service (<code>occ status</code>, Firefly <code>/health</code>, Authentik <code>/-/health/ready/</code>, a <code>200</code> from Outline, container status for the rest).</li>
+              <li>Resume the paused Kuma monitors once everything's healthy.</li>
+              <li>After a RAM change, <code>free -h</code> to confirm the new total.</li>
             </ol>
           </details>
 
         </div>
-        <div class="callout">
-          <span class="tag">Why the mounts don't care about USB re-enumeration</span>
-          <p>Both the RAID enclosure and the backup drive are mounted by filesystem UUID in <code>/etc/fstab</code>, not by device letter — so it doesn't matter if the kernel hands the RAID enclosure <code>/dev/sdb</code> instead of <code>/dev/sda</code> after a reboot, which USB devices do fairly often depending on enumeration order at boot. Both also carry <code>nofail</code>, so a drive that didn't reconnect cleanly won't hang the boot — which cuts both ways: it also means a missing mount won't announce itself as an error, so the post-restart check has to look for it explicitly rather than trusting a clean boot.</p>
-        </div>
-        <div class="callout alert">
-          <span class="tag">Debugging story — pgrep catching its own tail</span>
-          <p>The pre-shutdown check for a live backup process first ran as <code>pgrep -fa restic</code>, which matched every single time — including with no backup running. <code>-f</code> matches the full command line, and the check's own invocation was a shell one-liner that contained the word "restic" in its own text, so the process was matching itself. Claude caught the self-match and switched the check to <code>pgrep -x restic</code>, which matches only the exact process name, not the full command line an unrelated process happens to mention.</p>
-        </div>
-        <div class="callout alert">
-          <span class="tag">Debugging story — the monitor that watched its own shutdown, then couldn't tell anyone</span>
-          <p>Expected Uptime Kuma to light up the phone during the first real shutdown; it didn't, just a few yellow squares. Turned out every monitor needs 5 consecutive failed checks a minute apart — about 5 minutes — before Kuma calls something actually down and fires a notification. The Nextcloud and Firefly containers each failed exactly once before Kuma's own container went down seconds later as part of the same monitoring stack shutdown, so nothing ever crossed the threshold. A monitor can't escalate an alert about an outage it's no longer running to witness. Beszel turned out to have real alert rules too (a correction to what this page used to say about it, caught by double-checking rather than assuming the earlier writeup was still accurate), with an even longer 10-minute grace period on host-down — but nothing it watches goes down before its own hub does, so it was never at risk the way Kuma was. Fix: both runbooks above now explicitly pause and resume just the monitors that watch services stopped individually, ahead of the stack that watches them — 7 at the time this was first caught, grown to 15 since Outline and Authentik joined.</p>
-        </div>
       </section>
 
       <section class="stage" id="claude-payoff">
-        <div class="stage-head"><span class="stage-num">15</span><h2>Why this is an AI story, not a sysadmin story</h2></div>
-        <p>If you're reading this because your own team is being asked to show a real win from working with AI, here's mine, stated plainly: a systems administrator's job — the part that used to require years of hands-on Linux experience to even attempt safely — got done, to production standards, in a couple of weeks, because I set the direction and Claude filled the technical gap instead of gatekeeping behind it. Not a toy demo, not a script it generated once and left me to debug alone. An actual home lab, actually running, actually monitored, actually backed up, for actual money spent (see: $266.66, receipts included above).</p>
+        <div class="stage-head"><span class="stage-num">13</span><h2>Why this is an AI story, not a sysadmin story</h2></div>
+        <p>If your team is being asked to show a real win from working with AI, here's mine, stated plainly: a systems administrator's job, the part that used to need years of hands-on Linux experience to attempt safely, got done to production standards in a couple of weeks. I set the direction and Claude filled the technical gap. It's an actual home lab: running, monitored, backed up, and costing $266.66.</p>
         <div class="callout">
           <span class="tag">Repeated processes become skills, not scripts</span>
-          <p>Every <code>/update-*</code> command and both shutdown runbooks above started life as a one-off conversation — "how do I update ntfy without breaking push notifications" — solved once, then promoted into a named, repeatable, self-verifying procedure instead of getting re-derived from scratch (or re-Googled, cap in hand) the next time it came up. That's the actual difference between a script, which someone has to remember exists and where it's buried, and a skill, which just gets invoked by name the moment it's needed and quietly checks its own work afterward.</p>
+          <p>Every <code>/update-*</code> command and both shutdown runbooks started as a one-off conversation, then got promoted into a named, repeatable, self-verifying procedure. A script is something you have to remember exists. A skill just gets invoked by name and checks its own work afterward.</p>
         </div>
         <div class="callout">
           <span class="tag">Lessons become memories, not regrets</span>
-          <p><code>pgrep</code> matching its own command line. Uptime Kuma alerting on an outage it stopped watching mid-collapse. A registry endpoint confidently lying about a container's real digest. The HEIC rabbit hole. Every one of those got learned exactly once — none of them needed re-learning the hard way a second time, because the lesson stuck around the way a colleague's institutional memory does, not the way a terminal scrollback that gets cleared on reboot does.</p>
+          <p><code>pgrep</code> matching its own command line. A monitor that can't alert about its own shutdown. A registry endpoint serving stale digests. HEIC files silently skipped. Each got learned once and stuck around the way a colleague's institutional memory does, instead of vanishing with a terminal scrollback.</p>
         </div>
-        <p class="tight">None of this makes the hardware any less real, or the $266.66 line item any less honest — but crediting the box alone would be like crediting the car for the road trip. Turning a dead 2020 desktop and a drawer full of spare parts into a monitored, backed-up, self-updating home lab took someone directing the project and an AI capable of actually executing on the direction — asking good questions, making the tradeoff calls, and reviewing the result, while Claude handled the Linux depth, remembered what it learned, and turned "I had to figure this out once" into "this just handles itself now." That's the actual shape of what changes when the assistant can hold context, write real infrastructure, debug real failures, and remember what it learned the next time you ask. Fair's fair; the credits roll for a reason.</p>
+        <p class="tight">Crediting the box alone would be like crediting the car for the road trip. Turning a retired 2020 desktop and a drawer of spare parts into a monitored, backed-up, self-updating home lab took someone directing the project and an AI that could execute: asking good questions, making the tradeoff calls, debugging real failures, and remembering what it learned.</p>
       </section>
 
     </main>
