@@ -104,16 +104,16 @@
               <tr><td>Nextcloud</td><td><code>8080</code> (HTTP) &middot; HTTPS via Tailscale Serve on <code>8444</code></td></tr>
               <tr><td>Outline</td><td><code>8084</code> (HTTP) &middot; HTTPS via Tailscale Serve on <code>443</code></td></tr>
               <tr><td>Authentik</td><td><code>9000</code> / <code>9443</code> &middot; HTTPS via Tailscale Serve on <code>8443</code></td></tr>
-              <tr><td>Firefly III</td><td><code>8083</code></td></tr>
-              <tr><td>ntfy</td><td><code>8081</code></td></tr>
-              <tr><td>Calibre-Web-Automated</td><td><code>8085</code></td></tr>
-              <tr><td>Calibre desktop (KasmVNC)</td><td><code>8181</code> (plus <code>8082</code>)</td></tr>
-              <tr><td>Beszel hub / agent</td><td><code>8090</code> / <code>45876</code> (host network)</td></tr>
-              <tr><td>Uptime Kuma</td><td><code>3001</code> (host network)</td></tr>
+              <tr><td>Firefly III</td><td><code>8083</code> (HTTP) &middot; HTTPS via Tailscale Serve on <code>8445</code></td></tr>
+              <tr><td>ntfy</td><td><code>8081</code> (HTTP only, on purpose; see below)</td></tr>
+              <tr><td>Calibre-Web-Automated</td><td><code>8085</code> (HTTP) &middot; HTTPS via Tailscale Serve on <code>8447</code></td></tr>
+              <tr><td>Calibre desktop (Selkies)</td><td><code>8181</code> (self-signed HTTPS, plus <code>8082</code>) &middot; real HTTPS via Tailscale Serve on <code>8446</code></td></tr>
+              <tr><td>Beszel hub / agent</td><td><code>8090</code> / <code>45876</code> (host network) &middot; hub HTTPS via Tailscale Serve on <code>8449</code></td></tr>
+              <tr><td>Uptime Kuma</td><td><code>3001</code> (host network) &middot; HTTPS via Tailscale Serve on <code>8448</code></td></tr>
             </table>
           </div>
         </div>
-        <p class="tight">All tailnet-only. <strong>Serve</strong> gives a service a real HTTPS certificate that only tailnet devices can reach, which matters for password pages and for installing Outline as an app. Databases and Redis sit on internal Docker networks and publish no host ports. One quirk worth knowing: Outline sends an HSTS header scoped to the hostname rather than the port, so a browser that loads Outline over HTTPS will refuse plain HTTP to the other services on the same hostname. Clear the HSTS entry, or use the raw Tailscale IP for those.</p>
+        <p class="tight">All tailnet-only. <strong>Serve</strong> gives a service a real HTTPS certificate that only tailnet devices can reach, which matters for password pages and for installing Outline as an app. Every web interface now has one, with a single deliberate exception: ntfy. Its iOS push relay depends on the phone and the server agreeing on one exact base URL, so it stays on plain HTTP over the tailnet, because it works and I'm not poking it. Two details only showed up in the doing. Firefly builds its own links from an <code>APP_URL</code> setting, so adding a Serve entry isn't enough; the setting has to change too, or invite links keep advertising the old HTTP address. And the Calibre desktop speaks TLS natively with a self-signed certificate, which is why opening it over plain <code>http://</code> gives a baffling "invalid response" and over <code>https://</code> gives a strikethrough padlock. Serve terminates TLS with a real certificate and talks to the self-signed one on the back end, and both problems go away. Databases and Redis sit on internal Docker networks and publish no host ports. One quirk worth knowing: Outline sends an HSTS header scoped to the hostname rather than the port, so a browser that loads Outline over HTTPS will refuse plain HTTP to the other services on the same hostname. Clear the HSTS entry, or use the raw Tailscale IP for those.</p>
         <div class="mesh">
           <span class="chip you">home-server</span>
           <span class="chip">iphone</span>
@@ -296,6 +296,8 @@
           </div>
         </div>
         <p class="tight">Two lessons are baked in. A <code>:latest</code> tag is a pointer, not a version, so the check diffs content digests. And <code>docker manifest inspect</code>, which looked like a cheap way to peek at the registry, served stale digests for 4 of the first 6 images and made the check cry wolf; pulling for real is the authoritative path.</p>
+        <p><strong>The other half of staying current: taking out the trash.</strong> Every image update leaves the previous version behind as an untagged, unused image. Nothing on this box was cleaning those up, and nothing was complaining, either, until the disk alert fired and the root filesystem turned out to be at <strong>96%</strong> (196 of 218 GB). Claude found the culprit in a few commands: 147 dangling images, mostly old Calibre builds at about 5 GB apiece, because Calibre updates weekly and I had, in effect, been collecting them. Docker's own "reclaimable" estimate said 25 GB. The real number was closer to 136 GB, because it miscounts layers shared between images. After pruning dangling images and the build cache, plus retiring four superseded Authentik versions, root dropped to <strong>30%</strong>.</p>
+        <p class="tight">The fix is two mechanisms. Every image-pulling <code>update-*</code> skill now ends by pruning the image it just orphaned, so each update cleans up after itself. And <code>/post-restart-sequence</code> runs a full sweep after the health checks. Both use <code>docker image prune</code> without <code>-a</code>, which touches only untagged images and can never delete the tagged image of a stack that happens to be down. Old <em>tagged</em> versions are listed but never removed automatically, since deleting one is a decision about rolling back, and that's mine to make. The lesson generalizes: a self-hosted box needs a janitor as well as a watchman, and "monitored" is not the same as "maintained."</p>
       </section>
 
       <section class="stage" id="hardware">
@@ -320,6 +322,7 @@
               <li>Check both external mounts <em>before</em> starting any container. Starting Nextcloud against an empty mountpoint looks like a clean boot while serving no data.</li>
               <li><code>docker compose up -d</code> each stack, with Authentik before Outline since Outline's login needs it.</li>
               <li>Health-check each service (<code>occ status</code>, Firefly <code>/health</code>, Authentik <code>/-/health/ready/</code>, a <code>200</code> from Outline, container status for the rest).</li>
+              <li>Take out the Docker trash: prune dangling images and stale build cache, then report root-disk usage before and after (details in stage 11).</li>
               <li>Resume the paused Kuma monitors once everything's healthy.</li>
               <li>After a RAM change, <code>free -h</code> to confirm the new total.</li>
             </ol>
