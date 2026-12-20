@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>My Dad's Agent, Ché — Rómulo J. Ortíz</title>
+<meta name="description" content="Setting my 78-year-old father up with his own Muse agent, self-hosted Firefly III finances via Plaid, and readable health records through HealthEx.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<nav class="site-nav"><a href="index.html">&larr; Rómulo J. Ortíz</a></nav>
+<div class="page">
+  <header class="masthead">
+    <p class="eyebrow">Family tech · December 2026</p>
+    <h1>I set my 78-year-old father up with his own Muse agent and self-hosted finances. He named it Ché.</h1>
+    <p class="dek">Not just what we built, but how — specifically enough that you could replicate it for your own parents.</p>
+  </header>
+
+  <main class="body-grid">
+    <nav class="rail">
+      <a href="#agent"><span class="n">01</span> His own agent</a>
+      <a href="#finances"><span class="n">02</span> Self-hosted finances</a>
+      <a href="#health"><span class="n">03</span> Health records</a>
+      <a href="#reaction"><span class="n">04</span> The reaction</a>
+    </nav>
+
+    <div class="stages">
+      <section class="stage" id="agent">
+        <div class="stage-head"><span class="stage-num">01</span><h2>His own agent, in Spanish</h2></div>
+        <p>My dad is 78, Venezuelan-born, moved to the US in 2011, and is not what anyone would call a power user. Yesterday I sat with him and set up his own Muse agent. He named it Ché.</p>
+        <p>I introduced my assistant Bagheera to him through my DIY pendant first, in Spanish, so he could hear what this actually is before trusting it. Then we installed Muse for him and did the referral redemption right there in the room (more on why below).</p>
+      </section>
+
+      <section class="stage" id="finances">
+        <div class="stage-head"><span class="stage-num">02</span><h2>Self-hosted finances</h2></div>
+        <p>His bank and card accounts sync through Plaid into a Firefly III instance. Firefly III is a free, open-source personal-finance manager you run on your own server — think Quicken, but the ledger lives on hardware you own and nothing phones home. I wrote up my own setup, which replaced Quicken for me, in the <a href="homelab.html#firefly">Firefly section of my home lab post</a>.</p>
+        <p>How the pieces connect, because this is the part people assume is custom code:</p>
+        <ul>
+          <li><strong>The bank connections are just Muse's built-in Plaid connector.</strong> No developer account, no API keys. In the Muse app it's Settings &gt; Connectors, find Plaid (listed as Finances), and sign in to each bank through Plaid's own window. Muse never sees his bank passwords; Plaid hands it read access to balances and transactions.</li>
+          <li><strong>Ché's access to Firefly is a personal access token.</strong> In Firefly III, click Profile (the person-shaped icon in the upper right corner) &gt; Remote Access and Tokens &gt; Personal Access Tokens, then hit "Create New Token." Give that token to Muse through its secure connector setup, which stores it in a vault the agent itself never sees. That token is what lets Ché read the ledger, post synced transactions, and reconcile balances against Plaid, then report what changed in plain language.</li>
+          <li><strong>The part that made it feel like Quicken:</strong> I opened his Firefly in Chrome on his Windows 11 laptop — he would never be caught dead using Edge — installed it as a PWA app (the "install this site as an app" option), and pinned it to his Start menu. To him it's just a program he clicks, exactly like Quicken was. For his iPhone there's Abacus (search "Abacus Firefly" in the App Store), a free open-source Firefly client. Abacus doesn't take a personal access token; it needs an OAuth client: Profile (person icon, upper right) &gt; Remote Access and Tokens &gt; OAuth Clients and Applications &gt; "Create New Client," with the redirect URI set to <code>abacusfiiiapp://redirect</code>. Firefly then gives you a <strong>Client ID</strong> (just a number) and a <strong>Client Secret</strong>; Abacus asks for your Firefly URL and the Client ID, and the secret is optional. Two minutes, and his tokens live in the iOS Keychain. Same data, three doors: laptop app, phone app, and asking Ché.</li>
+        </ul>
+      </section>
+
+      <section class="stage" id="health">
+        <div class="stage-head"><span class="stage-num">03</span><h2>His health records, readable</h2></div>
+        <p>With his permission we connected his patient portal records through Muse's <strong>HealthEx connector</strong> — same place, Settings &gt; Connectors, find HealthEx, and sign in to his hospital system through its own login (in his case MyChart, the Epic portal most US hospitals use). What Ché can see is the clinical record: conditions, medications, labs, vitals, visit notes, immunizations — read-only, and revocable any time from the same settings page.</p>
+        <p>It immediately surfaced something the family needed to follow up on with his doctors. I'm not sharing details — that's his — but an agent that reads the chart and explains it in your own language (Spanish, in his case — Venezuela is in South America, folks) is a different thing from a portal full of PDFs.</p>
+      </section>
+
+      <section class="stage" id="reaction">
+        <div class="stage-head"><span class="stage-num">04</span><h2>The reaction</h2></div>
+        <p>The part I didn't expect: he wasn't intimidated. He was delighted. He talked to Ché like a person he'd been introduced to, asked questions he'd never type into a search box, and understood his own finances better at the end of the afternoon than he had in years. My mother watched the whole thing and started making her own list.</p>
+        <p>I'm a database director, I built a $58 AI pendant, I self-host everything — and the most impressive thing I've done with this technology is hand it to my dad and watch him run with it.</p>
+        <p>Full story of my own setup: the <a href="pendant.html">pendant</a>, the <a href="homelab.html">homelab</a> (including the Firefly sync). For all other posts, go here: <a href="https://romuloortiz.github.io/">romuloortiz.github.io</a>.</p>
+        <div class="callout">
+          If you're setting Muse up for a parent: do the referral redemption <em>with them, in the room</em>. You both get 1 billion tokens, but only if they enter the code within 48 hours of installing. My code is <strong>N71926</strong> — Settings &gt; Redeem referral code, right after install, not "later." Ask me how I know.
+        </div>
+      </section>
+    </div>
+  </main>
+</div>
+
+<div style="max-width:640px;margin:2.5rem auto 0;padding:1.25rem 1.5rem;border:1px solid rgba(128,128,128,.35);border-radius:12px;text-align:center;font-size:.95rem;line-height:1.55">
+  <strong>Trying Muse yourself?</strong> Install the app, then within your first 48 hours go to
+  Settings &gt; Redeem referral code and enter <strong>N71926</strong> — we each get
+  <strong>1 billion tokens</strong>. The 48-hour window is firm; redeeming later doesn't count. Ask me how I know.
+</div>
+
+<div id="visitor-counter" style="text-align:center;padding:1.5rem 0 2rem;font-size:.85rem;opacity:.65"></div>
+<script data-goatcounter="https://romuloortiz.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+<script>
+(function () {
+  var path = location.pathname === '/' ? '/index.html' : location.pathname;
+  fetch('https://romuloortiz.goatcounter.com/counter/' + encodeURIComponent(path) + '.json')
+    .then(function (r) { return r.json(); })
+    .then(function (d) {
+      if (d && d.count && d.count !== '0') {
+        document.getElementById('visitor-counter').textContent = d.count + ' visits to this page';
+      }
+    })
+    .catch(function () {});
+})();
+</script>
+</body>
+</html>
