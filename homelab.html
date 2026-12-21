@@ -22,7 +22,7 @@
       <div class="stat"><div class="v">$266.66</div><div class="l">total cost, incl. 2020 hardware</div></div>
       <div class="stat"><div class="v">2C·4T</div><div class="l">CPU, 16GB RAM</div></div>
       <div class="stat"><div class="v">1TB + 1TB</div><div class="l">RAID1 + backup disk</div></div>
-      <div class="stat"><div class="v">17</div><div class="l">containers, 6 stacks</div></div>
+      <div class="stat"><div class="v">19</div><div class="l">containers, 7 stacks</div></div>
       <div class="stat"><div class="v">0</div><div class="l">services exposed to the public internet</div></div>
       <div class="stat"><div class="v">5 subscriptions</div><div class="l">retired: Google One, iCloud, Dropbox, Quicken, Evernote</div></div>
       <div class="stat savings"><div class="v">$27.24/mo</div><div class="l">saved — subscriptions killed</div></div>
@@ -39,12 +39,13 @@
       <a href="#firefly"><span class="n">05</span> Firefly III</a>
       <a href="#outline"><span class="n">06</span> Outline</a>
       <a href="#calibre"><span class="n">07</span> Calibre</a>
-      <a href="#receipts"><span class="n">08</span> The receipts</a>
-      <a href="#monitoring"><span class="n">09</span> Alerting</a>
-      <a href="#backup"><span class="n">10</span> Backups</a>
-      <a href="#updates"><span class="n">11</span> Staying current</a>
-      <a href="#hardware"><span class="n">12</span> Shutting down safely</a>
-      <a href="#claude-payoff"><span class="n">13</span> Why this is an AI story</a>
+      <a href="#miniflux"><span class="n">08</span> Miniflux</a>
+      <a href="#receipts"><span class="n">09</span> The receipts</a>
+      <a href="#monitoring"><span class="n">10</span> Alerting</a>
+      <a href="#backup"><span class="n">11</span> Backups</a>
+      <a href="#updates"><span class="n">12</span> Staying current</a>
+      <a href="#hardware"><span class="n">13</span> Shutting down safely</a>
+      <a href="#claude-payoff"><span class="n">14</span> Why this is an AI story</a>
     </nav>
 
     <main class="stages">
@@ -108,6 +109,7 @@
               <tr><td>ntfy</td><td><code>8081</code> (HTTP only, on purpose; see below)</td></tr>
               <tr><td>Calibre-Web-Automated</td><td><code>8085</code> (HTTP) &middot; HTTPS via Tailscale Serve on <code>8447</code></td></tr>
               <tr><td>Calibre desktop (Selkies)</td><td><code>8181</code> (self-signed HTTPS, plus <code>8082</code>) &middot; real HTTPS via Tailscale Serve on <code>8446</code></td></tr>
+              <tr><td>Miniflux</td><td><code>8086</code> (HTTP) &middot; HTTPS via Tailscale Serve on <code>8450</code></td></tr>
               <tr><td>Beszel hub / agent</td><td><code>8090</code> / <code>45876</code> (host network) &middot; hub HTTPS via Tailscale Serve on <code>8449</code></td></tr>
               <tr><td>Uptime Kuma</td><td><code>3001</code> (host network) &middot; HTTPS via Tailscale Serve on <code>8448</code></td></tr>
             </table>
@@ -196,8 +198,32 @@
         <p class="tight">Both mount the same library on the RAID. They use different internal paths, so setting up the desktop app means pointing it at the existing library rather than letting its first-run wizard create a second one. Under a heavy bulk import, the web app's single-process server can wedge while its container still reads "Up" (the healthcheck catches it), and <code>docker compose restart cwa</code> clears it with no data loss.</p>
       </section>
 
+      <section class="stage" id="miniflux">
+        <div class="stage-head"><span class="stage-num">08</span><h2>Miniflux: a news reader whose main reader is a robot</h2></div>
+        <p>I asked Claude whether I should build an RSS aggregator from scratch. It talked me out of it in about four sentences: <strong>Miniflux</strong> is one Go binary, a Postgres container, and a REST API that already does everything an assistant could want. I did not argue.</p>
+        <p>The point isn&rsquo;t for <em>me</em> to read feeds. <strong>Bagheera</strong> is meant to. Through the API he can ask Miniflux to discover the feeds hiding behind any website, subscribe to the interesting ones, pull the unread entries, and summarize them. I keep the subscription list; he does the reading, which is the part no human has ever finished. The whole loop was exercised against the live API before anyone got excited: discover, subscribe, read, search, delete.</p>
+        <div class="spec">
+          <div class="spec-title">Two containers, one API</div>
+          <div class="spec-scroll">
+            <table>
+              <tr><td>miniflux</td><td>The reader and its REST API; tailnet-only, HTTPS via Tailscale Serve</td></tr>
+              <tr><td>miniflux postgres</td><td>Feeds, entries, users, and API keys; data lives on the RAID like every other database here</td></tr>
+              <tr><td>What Bagheera calls</td><td>Discover feeds from a site URL, add a feed, list unread entries, search, mark read, remove a feed</td></tr>
+            </table>
+          </div>
+        </div>
+        <div class="callout">
+          <span class="tag">The trust boundary</span>
+          <p>Miniflux has no scoped or read-only tokens, so Bagheera&rsquo;s key is a full admin key. That&rsquo;s the same trust model as his Outline token: nothing is reachable from outside the tailnet, so the key is the whole boundary. A separate non-admin account for him is the fallback if he gets enthusiastic.</p>
+        </div>
+        <div class="callout">
+          <span class="tag">The one that almost got away</span>
+          <p>Adding one app touched about six independent, hardcoded lists: the Uptime Kuma monitors, the shutdown pause list, the backup script, two update-skill maps, and the 8am update-check script, which keeps its own separate watch list. Miss that last one and nothing errors; the app just never gets mentioned. There is no central registry, because of course there isn&rsquo;t. Claude caught it by grepping every list for an existing app&rsquo;s name, then wrote the whole checklist into its own memory so the next app doesn&rsquo;t depend on anyone noticing.</p>
+        </div>
+      </section>
+
       <section class="stage" id="receipts">
-        <div class="stage-head"><span class="stage-num">08</span><h2>The receipts</h2></div>
+        <div class="stage-head"><span class="stage-num">09</span><h2>The receipts</h2></div>
         <p>What this box stopped paying for, per year:</p>
         <div class="spec">
           <div class="spec-title">Annual subscription cost retired</div>
@@ -216,14 +242,14 @@
       </section>
 
       <section class="stage" id="monitoring">
-        <div class="stage-head"><span class="stage-num">09</span><h2>Alerting: three containers, three questions</h2></div>
+        <div class="stage-head"><span class="stage-num">10</span><h2>Alerting: three containers, three questions</h2></div>
         <p>Claude proposed this split after I asked "how do I actually know if any of this breaks." Each container answers one question, and everything funnels into a single push channel.</p>
         <div class="spec">
           <div class="spec-title">Monitoring containers</div>
           <div class="spec-scroll">
             <table>
               <tr><td>Beszel</td><td>Is the hardware healthy? CPU, RAM, disk, temperature, per‑container stats, with host-level alert rules</td></tr>
-              <tr><td>Uptime Kuma</td><td>Are the apps actually working? 26 monitors: 17 container checks, 8 real HTTP health‑check queries, and 1 outbound ping that tells "server's down" from "internet's down"</td></tr>
+              <tr><td>Uptime Kuma</td><td>Are the apps actually working? 29 monitors: 19 container checks, 9 real HTTP health‑check queries, and 1 outbound ping that tells "server's down" from "internet's down"</td></tr>
               <tr><td>ntfy</td><td>The delivery pipe: every alert from either tool, or from a cron job, goes through it</td></tr>
             </table>
           </div>
@@ -241,7 +267,7 @@
       </section>
 
       <section class="stage" id="backup">
-        <div class="stage-head"><span class="stage-num">10</span><h2>Backup strategy</h2></div>
+        <div class="stage-head"><span class="stage-num">11</span><h2>Backup strategy</h2></div>
         <p>Nightly at 3am, one script (written by Claude, then explained back to me line by line) backs up every stateful service to the dedicated 1TB drive with <strong>restic</strong>. Each source is its own restic call and its own tag, so the morning notification can report a size per source, which makes a database dump that quietly went to zero bytes easy to spot. Restic deduplicates at block level, so each night writes only what changed.</p>
         <div class="spec">
           <div class="spec-title">What's backed up (11 tagged categories)</div>
@@ -251,6 +277,7 @@
               <tr><td>Firefly III</td><td>Uploaded attachments, plus a <code>mysqldump</code></td></tr>
               <tr><td>Outline</td><td>Wiki attachments, plus a <code>pg_dump</code></td></tr>
               <tr><td>Authentik</td><td>Config/media directory, plus a <code>pg_dump</code></td></tr>
+              <tr><td>Miniflux</td><td>Just a <code>pg_dump</code>: feeds, entries, and API keys all live in Postgres, so the dump is the whole backup</td></tr>
               <tr><td>Monitoring</td><td>ntfy subscriptions; Beszel dashboard config and history (excluding the agent's root-only SSH key, which it re-provisions on restart); Uptime Kuma monitors and history</td></tr>
               <tr><td>Then</td><td><code>restic forget --prune</code> (7 daily / 4 weekly / 6 monthly), and one ntfy notification with every size plus the backup drive's own usage</td></tr>
             </table>
@@ -260,7 +287,7 @@
       </section>
 
       <section class="stage" id="updates">
-        <div class="stage-head"><span class="stage-num">11</span><h2>Staying current: eight checks, one push</h2></div>
+        <div class="stage-head"><span class="stage-num">12</span><h2>Staying current: eight checks, one push</h2></div>
         <p>"Up" doesn't mean "current." A daily 8am job bundles every kind of staleness into one push that fires only when something needs attention. Consolidating them was Claude's idea; the ask was simply "tell me if anything on this box needs attention."</p>
         <div class="spec">
           <div class="spec-title">What the 8am job checks</div>
@@ -272,7 +299,7 @@
               <tr><td>CLI tool</td><td><code>npm outdated -g</code> for gemini-cli, which isn't apt-managed</td></tr>
               <tr><td>Claude Code itself</td><td>Installed version vs. the npm registry's published version; the admin checks its own freshness too</td></tr>
               <tr><td>Authentik series</td><td>Authentik floats within a minor series (<code>AUTHENTIK_TAG</code>); this catches a new series, which needs a manual bump</td></tr>
-              <tr><td>16 container images</td><td>Local vs. registry digest after an authoritative <code>docker pull</code>, so a rebuilt <code>:latest</code> is caught even when the tag string never changes</td></tr>
+              <tr><td>18 container images</td><td>Local vs. registry digest after an authoritative <code>docker pull</code>, so a rebuilt <code>:latest</code> is caught even when the tag string never changes</td></tr>
               <tr><td>Nextcloud apps</td><td><code>occ update:check</code> inside the container (apps version through the app store, not the image)</td></tr>
             </table>
           </div>
@@ -285,10 +312,11 @@
               <tr><td><code>ntfy</code></td><td>Recreate, then send a live test push through the real topic</td></tr>
               <tr><td><code>beszel</code></td><td>Hub and agent updated together (version drift can break their link); confirms the agent reports fresh metrics</td></tr>
               <tr><td><code>uptime-kuma</code></td><td>Confirms the full monitor list and history survived the swap</td></tr>
-              <tr><td><code>nextcloud-db</code>, <code>firefly-db</code>, <code>outline-db</code>, <code>authentik-db</code></td><td>Back up first; recreate; confirm the app reconnects</td></tr>
+              <tr><td><code>nextcloud-db</code>, <code>firefly-db</code>, <code>outline-db</code>, <code>authentik-db</code>, <code>miniflux-db</code></td><td>Back up first; recreate; confirm the app reconnects</td></tr>
               <tr><td><code>nextcloud-container</code></td><td>Back up; <code>build --pull</code> (plain <code>build</code> reuses the stale base); checks the migration completed and that HEIC/Movie previews and <code>ffmpeg</code> survived</td></tr>
               <tr><td><code>nextcloud-groupware</code></td><td><code>occ app:update</code> for calendar, mail, contacts, Memories, Recognize; confirms Recognize's ML models are present (no Docker image involved)</td></tr>
               <tr><td><code>firefly</code>, <code>outline</code></td><td>Back up; recreate; check health (<code>/health</code>, <code>/_health</code>) and for a completed migration; Outline also confirms OIDC login still redirects to Authentik</td></tr>
+              <tr><td><code>miniflux</code></td><td>Back up; recreate with <code>--no-deps</code> so updating the app can&rsquo;t quietly swap its database underneath it; check <code>/healthcheck</code> and that Bagheera&rsquo;s API key still works</td></tr>
               <tr><td><code>firefly-cron</code>, <code>outline-redis</code></td><td>Stateless; recreate and confirm</td></tr>
               <tr><td><code>authentik</code></td><td>Reads release notes first; server and worker together; confirms the login chain end to end</td></tr>
               <tr><td><code>cwa</code>, <code>calibre-desktop</code></td><td>Recreate and confirm the shared library is intact</td></tr>
@@ -301,8 +329,8 @@
       </section>
 
       <section class="stage" id="hardware">
-        <div class="stage-head"><span class="stage-num">12</span><h2>Shutting the box down safely</h2></div>
-        <p>A power-down is the one operation on this box where the order of steps can lose data: 17 containers across 6 stacks, two external drives that must come back mounted, and a nightly backup that isn't a container. Two Claude-authored runbooks bracket it.</p>
+        <div class="stage-head"><span class="stage-num">13</span><h2>Shutting the box down safely</h2></div>
+        <p>A power-down is the one operation on this box where the order of steps can lose data: 19 containers across 7 stacks, two external drives that must come back mounted, and a nightly backup that isn't a container. Two Claude-authored runbooks bracket it.</p>
         <div class="runbook">
 
           <details>
@@ -310,8 +338,8 @@
             <ol>
               <li>Check for a live backup with <code>pgrep -x restic</code>. It's a host cron job, so Docker is blind to it, and <code>-x</code> matches the exact process name instead of the checking command's own text.</li>
               <li>Confirm both external mounts are present.</li>
-              <li>Pause the 19 Uptime Kuma monitors that watch services which come down individually. Kuma can't alert about an outage once its own container is gone, and a half-failed monitor mid-shutdown risks a false alert.</li>
-              <li><code>docker compose down</code> each stack: Nextcloud, Firefly III, Outline, Authentik, Calibre, then monitoring last.</li>
+              <li>Pause the 22 Uptime Kuma monitors that watch services which come down individually. Kuma can't alert about an outage once its own container is gone, and a half-failed monitor mid-shutdown risks a false alert.</li>
+              <li><code>docker compose down</code> each stack: Nextcloud, Firefly III, Outline, Authentik, Calibre, Miniflux, then monitoring last.</li>
               <li>Confirm <code>docker ps</code> is empty, then hand off: <code>sudo shutdown</code> runs by hand in its own terminal.</li>
             </ol>
           </details>
@@ -321,8 +349,8 @@
             <ol>
               <li>Check both external mounts <em>before</em> starting any container. Starting Nextcloud against an empty mountpoint looks like a clean boot while serving no data.</li>
               <li><code>docker compose up -d</code> each stack, with Authentik before Outline since Outline's login needs it.</li>
-              <li>Health-check each service (<code>occ status</code>, Firefly <code>/health</code>, Authentik <code>/-/health/ready/</code>, a <code>200</code> from Outline, container status for the rest).</li>
-              <li>Take out the Docker trash: prune dangling images and stale build cache, then report root-disk usage before and after (details in stage 11).</li>
+              <li>Health-check each service (<code>occ status</code>, Firefly <code>/health</code>, Authentik <code>/-/health/ready/</code>, a <code>200</code> from Outline, Miniflux <code>/healthcheck</code>, container status for the rest).</li>
+              <li>Take out the Docker trash: prune dangling images and stale build cache, then report root-disk usage before and after (details in stage 12).</li>
               <li>Resume the paused Kuma monitors once everything's healthy.</li>
               <li>After a RAM change, <code>free -h</code> to confirm the new total.</li>
             </ol>
@@ -332,7 +360,7 @@
       </section>
 
       <section class="stage" id="claude-payoff">
-        <div class="stage-head"><span class="stage-num">13</span><h2>Why this is an AI story, not a sysadmin story</h2></div>
+        <div class="stage-head"><span class="stage-num">14</span><h2>Why this is an AI story, not a sysadmin story</h2></div>
         <p>If your team is being asked to show a real win from working with AI, here's mine, stated plainly: a systems administrator's job, the part that used to need years of hands-on Linux experience to attempt safely, got done to production standards in a couple of weeks. I set the direction and Claude filled the technical gap. It's an actual home lab: running, monitored, backed up, and costing $266.66.</p>
         <div class="callout">
           <span class="tag">Repeated processes become skills, not scripts</span>
