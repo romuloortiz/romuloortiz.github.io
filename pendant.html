@@ -210,7 +210,7 @@
         </div>
         <div class="callout alert">
           <span class="tag">The red herring: blaming the animation</span>
-          <p>At one point the Wi-Fi went from bad to awful right after I'd turned on the animated avatar (see <a href="#animation">stage 07</a>), and ping tests seemed to agree: worse with it, better without. I had Claude rip it out. Then the network had a bad stretch without it too. The real variable was the radio environment, not the decoder. The animation came back later, lighter, once I'd convinced myself it probably wasn't the culprit. Correlation from a handful of ping tests on a crowded channel is not much evidence of anything.</p>
+          <p>At one point the Wi-Fi went from bad to awful right after I'd turned on the animated avatar (see <a href="#animation">stage 08</a>), and ping tests seemed to agree: worse with it, better without. I had Claude rip it out. Then the network had a bad stretch without it too. The real variable was the radio environment, not the decoder. The animation came back later, lighter, once I'd convinced myself it probably wasn't the culprit. Correlation from a handful of ping tests on a crowded channel is not much evidence of anything.</p>
         </div>
         <p class="tight">There's no firmware fix for a small antenna. What actually helps: wear it nearer an access point, remember your body blocks the signal from behind (5 to 10 dB worth), and keep 2.4GHz channel congestion in mind. I have a three-point Google Wifi mesh, so there was one more lever to pull.</p>
       </section>
@@ -240,6 +240,29 @@
         <div class="stage-head"><span class="stage-num">08</span><h2>A living avatar (and an AMOLED that doesn't burn)</h2></div>
         <p>On my phone, Bagheera moves: he idles, he reacts while he's thinking. On the pendant he was a still picture. The SDK can play the same animations: export your avatar's clips from your account, convert them into a compact pack the board can decode, and install that pack on the device. The SDK ships a script for all three steps (<code>tools/muse/avatar_clips.py</code>). It needs <code>ffmpeg</code> with H.264 support; <code>brew install ffmpeg</code> took care of that.</p>
         <p class="tight">The first pack was 192 pixels at 20 frames a second, which turned out to be a lot to ask of the chip while it's also keeping Wi-Fi and audio going: about 54 ms to decode each frame. The second try was 160 pixels at 12 frames a second, about 137KB in all. Lighter, still a little choppy once it's scaled up to fill the whole screen, but alive.</p>
+        <p class="tight">That pack only had two of his moves: <strong>idle</strong> and <strong>working</strong>. About a week later I had Claude pull in Meta's latest SDK (106 new changes since the last sync), and then asked for everything. Your account actually holds six clips per avatar, so now the pendant has all of them, about 415KB at the same 160 pixels and 12 frames a second:</p>
+        <div class="spec">
+          <div class="spec-title">Bagheera's six clips</div>
+          <div class="spec-scroll">
+            <table>
+              <tr><td>idle</td><td>Waiting around, most of the time</td></tr>
+              <tr><td>waking</td><td>When the pendant starts up</td></tr>
+              <tr><td>working</td><td>While Muse is thinking</td></tr>
+              <tr><td>making something</td><td>Installed; the firmware doesn't pick it on its own yet</td></tr>
+              <tr><td>waiting for helpers</td><td>Installed; same</td></tr>
+              <tr><td>level-up celebration</td><td>Installed; same</td></tr>
+            </table>
+          </div>
+        </div>
+        <p class="tight">Meta's update also made the decoding a lot faster: about 15 ms a frame now, against 93 before. And it brought an opt-in setting I turned on straight away: <strong>he keeps moving during voice calls</strong>. Before, he froze the moment anyone spoke, to leave the processor free for audio. Now the idle clip keeps going through a call, capped at 8 frames a second so the audio still comes first, which makes him move at about two-thirds speed. Voice notes still freeze him.</p>
+        <div class="callout">
+          <span class="tag">What he still can't do: talk</span>
+          <p>His mouth doesn't move when Muse speaks. None of the six clips is a talking one, and the firmware can only animate a mouth on the SDK's built-in pixel character, not on a video picture like Bagheera. What he does get is a faint pulse: the whole picture shrinks by up to about 1.5% on loud syllables. I asked whether to make it stronger, and decided it's good like that.</p>
+        </div>
+        <div class="callout alert">
+          <span class="tag">Tried and turned off: automatic rotation</span>
+          <p>The same update added automatic screen rotation using the pendant's motion sensor. On mine it showed Bagheera turned 90 degrees, so it was gone again within minutes. One setting in, one setting out, and a reflash each way.</p>
+        </div>
         <div class="callout">
           <span class="tag">Why bother: burn-in</span>
           <p>My actual argument for bringing the animation back was that AMOLED screens don't love showing the same still image for hours. A picture that gently breathes and shifts is easier on the panel than a fixed one burned into the middle of it.</p>
@@ -306,7 +329,8 @@
               <tr><td><code>CONFIG_MUSE_REALTIME_VOICE=y</code></td><td>live calls with Muse</td></tr>
               <tr><td><code>CONFIG_MUSE_AVATAR_SYNC=y</code></td><td>same avatar as the phone</td></tr>
               <tr><td><code>CONFIG_MUSE_AVATAR_ANIMATIONS=y</code></td><td>the moving avatar</td></tr>
-              <tr><td><code>CONFIG_ESP_WIFI_ENABLE_ROAMING_APP=y</code> (+ thresholds)</td><td>mesh roaming, see <a href="#roaming">stage 06</a></td></tr>
+              <tr><td><code>CONFIG_MUSE_AVATAR_CALL_PLAYBACK=y</code></td><td>he keeps moving during voice calls</td></tr>
+              <tr><td><code>CONFIG_ESP_WIFI_ENABLE_ROAMING_APP=y</code> (+ thresholds)</td><td>mesh roaming, see <a href="#roaming">stage 07</a></td></tr>
             </table>
           </div>
         </div>
@@ -326,12 +350,12 @@
               <tr><td>Screen</td><td>2" round OLED (reported 466 × 466)</td><td>1.75" round AMOLED, 466 × 466</td></tr>
               <tr><td>Talk to Muse, see replies</td><td>Yes</td><td>Yes</td></tr>
               <tr><td>Live voice calls with Muse</td><td>Yes</td><td>Yes (one config line)</td></tr>
-              <tr><td>Animated avatar</td><td>Yes</td><td>Yes, a bit choppy full screen</td></tr>
+              <tr><td>Animated avatar</td><td>Yes</td><td>Yes: all six clips, and he keeps moving during calls</td></tr>
               <tr><td>Works away from home</td><td>Yes: 5G built in</td><td>Only on Wi-Fi it knows, or a phone hotspot</td></tr>
               <tr><td>Cameras</td><td>9MP back, 5MP front</td><td>None</td></tr>
               <tr><td>Fingerprint sensor</td><td>Yes</td><td>No</td></tr>
               <tr><td>Battery</td><td>Up to 24 hours (Meta's figure)</td><td>LiPo connector; real-world life unmeasured</td></tr>
-              <tr><td>Wi-Fi</td><td>Wi-Fi 6, plus 5G</td><td>2.4GHz only, through a small antenna (stage 05)</td></tr>
+              <tr><td>Wi-Fi</td><td>Wi-Fi 6, plus 5G</td><td>2.4GHz only, through a small antenna (stage 06)</td></tr>
               <tr><td>Setup</td><td>Pair with the Muse app</td><td>Flash firmware, then pair with the Muse app</td></tr>
               <tr><td>Who fixes it</td><td>Meta</td><td>Me, and Claude</td></tr>
             </table>
