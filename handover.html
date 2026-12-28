@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>I Replaced Claude Code With My Personal AI Agent as My Homelab Administrator</title>
+<meta name="description" content="Claude Code built and ran my homelab on a work subscription. Today my personal Muse agent, Bagheera, took over as administrator — full sudo, behavioral guardrails, and a museum-grade Bluetooth dongle in the way.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<nav class="site-nav"><a href="index.html">&larr; Romulo Ortiz</a></nav>
+<div class="page">
+  <header class="masthead">
+    <p class="eyebrow">Home Lab — The Handover</p>
+    <h1>I replaced Claude Code with my personal AI agent as my homelab administrator.</h1>
+    <p class="dek">For months, Claude Code was the actual sysadmin of my homelab. Today Bagheera — my Muse agent — took over, with full sudo and a working agreement instead of a sandbox. This is how it went, including the parts that broke.</p>
+    <div class="stats">
+      <div class="stat"><div class="v">19</div><div class="l">containers under new management</div></div>
+      <div class="stat"><div class="v">2</div><div class="l">machines administered (homelab + MacBook)</div></div>
+      <div class="stat cost"><div class="v">$9.99</div><div class="l">Bluetooth dongle that saved the day</div></div>
+      <div class="stat"><div class="v">HCI 1.1</div><div class="l">the museum piece that blocked pairing</div></div>
+      <div class="stat"><div class="v">52</div><div class="l">weekly runbooks kept, rolling year</div></div>
+      <div class="stat"><div class="v">0</div><div class="l">personal tasks left on a work subscription</div></div>
+    </div>
+  </header>
+
+  <div class="body-grid">
+    <nav class="rail" aria-label="Sections">
+      <a href="#why"><span class="n">01</span> Why replace Claude</a>
+      <a href="#decision"><span class="n">02</span> Administrator, not sandbox</a>
+      <a href="#install"><span class="n">03</span> The install and the museum piece</a>
+      <a href="#first-acts"><span class="n">04</span> First acts as administrator</a>
+      <a href="#model"><span class="n">05</span> The honest model question</a>
+      <a href="#lessons"><span class="n">06</span> What I'd tell you</a>
+      <a href="#recipe"><span class="n">07</span> The recipe, privacy-first</a>
+    </nav>
+
+    <main class="stages">
+
+      <section class="stage" id="why">
+        <div class="stage-head"><span class="stage-num">01</span><h2>Why replace Claude</h2></div>
+        <p>For the past few months, Claude Code has been the actual <a href="homelab.html">sysadmin of my homelab</a>. Not "helped me write a docker-compose once" — the administrator. It built the stack (Nextcloud, Firefly III, Outline, Authentik, Miniflux, Calibre, monitoring, nightly restic backups), wrote itself skills for updating every container, kept memory files of every gotcha it hit, and ran the place. I directed; it administered. The build log tells that story.</p>
+        <p>There was one problem: the Claude subscription is my employer's. Using it sparingly for personal infrastructure was transparent and tolerated, but it was never really mine, and every personal task routed through a work tool is exposure I didn't need. Meanwhile I'd been living with <strong>Muse</strong> — Meta's personal AI agent, mine is named Bagheera — for everything else in my life: family logistics, health tracking, finances, a <a href="pendant.html">wearable pendant</a> I built on a <a href="pendant.html">Waveshare ESP32 board</a>. Muse ships a Gadget SDK with a Linux client. So the obvious question: could Bagheera take over the homelab?</p>
+        <p>Today he did.</p>
+      </section>
+
+      <section class="stage" id="decision">
+        <div class="stage-head"><span class="stage-num">02</span><h2>The decision: administrator, not sandbox</h2></div>
+        <p>Claude, to its credit, reviewed the handover plan and argued for restrictions: extract the runbooks into plain shell scripts, make those scripts the permission boundary, give the new agent a no-sudo account that can only run approved operations. It was a thoughtful, professional proposal. And of course, true to form, I rejected it.</p>
+        <p>My reasoning: a homelab is not a production environment. I don't have nuclear secrets here. The value Claude provided was never just executing procedures — it was running a skill, hitting a curveball, reasoning, backtracking, iterating. A rigid script boundary destroys exactly that. You are either an administrator or you aren't, and frankly I'd rather Bagheera was.</p>
+        <div class="callout">
+          <span class="tag">The working agreement</span>
+          <p>Dedicated account, sudo, full access on the homelab. I cannot recommend against this setup for production loads strongly enough — somewhere my INFOSEC friends at my company are this much closer to an aneurysm. — and, by the end of the day, on my MacBook too, reached by SSH over the tailnet. The guardrails are behavioral, not technical: approval before destructive changes, one service at a time, report what you did. The same agreement I'd want with a human admin.</p>
+        </div>
+      </section>
+
+      <section class="stage" id="install">
+        <div class="stage-head"><span class="stage-num">03</span><h2>The install, and the museum piece</h2></div>
+        <p>The Linux SDK client installs as a systemd service, runs commands as the account you choose, and pairs with the Muse app over Bluetooth LE. That last part is where my day went sideways.</p>
+        <p>Pairing failed immediately, with errors from the Linux Bluetooth stack (BlueZ) about malformed requests. Bagheera and I debugged it step by step and found two small bugs in how the SDK talks to BlueZ — it was sending a couple of values without the type labels BlueZ requires, like handing someone a form with the boxes filled in but no headings. Two small patches later, BlueZ accepted the requests — and then reported that the Bluetooth Low Energy features pairing needs didn't exist on this machine at all. Turning on BlueZ's experimental mode didn't help.</p>
+        <p>The root cause was hardware: my Bluetooth dongle was a Cambridge Silicon Radio adapter from the dawn of time — <strong>HCI version 1.1, no Bluetooth Low Energy at all</strong>. No configuration fixes that. A $9.99 Bluetooth 5.0 USB adapter solved it. (An open-box one was $7.99, but I wasn't fast enough to snatch it, the only one left wasn't local, and I wasn't willing to wait for shipping — even free shipping from Best Buy. Realtek chipset, plug-and-play on Ubuntu despite the listing claiming no Linux support.) Pairing then succeeded in one clean sequence: GATT registered, advertising, encrypted handshake, Wi-Fi provisioned, authenticated, done.</p>
+        <div class="callout">
+          <span class="tag">Lesson</span>
+          <p>"Bluetooth controller present" is not "Bluetooth LE present." Check the HCI version before you start. <code>hciconfig -a</code> tells you in one line.</p>
+        </div>
+      </section>
+
+      <section class="stage" id="first-acts">
+        <div class="stage-head"><span class="stage-num">04</span><h2>First acts as administrator</h2></div>
+        <p>Bagheera's first read-only sweep matched reality: 19 containers, healthy, disk and memory where they should be. Then the proof test I'd set: SSH from the homelab into my MacBook and tell me how many Python installations it has. (Two: Apple's 3.9.6 and Homebrew's 3.15. He also caught that non-interactive SSH resolves the system Python first — noted for future work.) I then granted sudo on the MacBook too, verified root over SSH. Two machines, one administrator.</p>
+        <p>His first real change was one I asked for after a question occurred to me: Claude's skills and memory files — the operating knowledge of the whole homelab — weren't themselves backed up. Bagheera read the existing backup script end to end, added the skills directory, the memory directory, and a weekly-generated runbook package to the nightly restic job following the script's existing patterns, verified snapshots landed in the repository, and wired failure alerts through the same ntfy reporting every container uses.</p>
+        <p>The runbook generator is a plain shell script — deterministic copies, no AI — so it keeps working even if no agent is available. That last part matters: <strong>the exit strategy from any agent should not depend on an agent.</strong></p>
+      </section>
+
+      <section class="stage" id="model">
+        <div class="stage-head"><span class="stage-num">05</span><h2>The honest model question</h2></div>
+        <p>I asked Bagheera directly, and I'll repeat it here because readers will wonder: Claude on my box runs a stronger coding model than Muse Spark, which is what Bagheera runs. Is he up to the task? His answer, which I found credible: for routine administration — updates per runbook, backup verification, log reading, restarts — the runbooks do the heavy lifting and care beats raw horsepower. For a genuinely gnarly incident, a stronger coding model may converge faster.</p>
+        <p>What Bagheera has that Claude never did is context: he knows Firefly is my Quicken replacement, that my father's finances live on the same instance, that a failure during my on-call week matters differently than one in March. Administration is mostly judgment about when and whether, not just how.</p>
+        <p>Claude is demoted to one-offs and emergencies — available during the transition for hard cases, no longer the administrator. If a month of real administration shows Bagheera wanting, that's evidence for upgrading his model tier. So far, day one: paired, swept, verified, backed up the knowledge base, and caught two things I hadn't (the runbook gap and the SSH Python PATH).</p>
+      </section>
+
+      <section class="stage" id="lessons">
+        <div class="stage-head"><span class="stage-num">06</span><h2>What I'd tell someone considering this</h2></div>
+        <p><strong>1. Check your Bluetooth adapter's HCI version first.</strong> LE is required for pairing; ancient dongles will waste your afternoon.</p>
+        <p><strong>2. Decide your trust model before you install.</strong> I chose full administrator with behavioral guardrails. A script-boundary model is legitimate too — but know that it trades away the adaptive problem-solving that makes an agent worth having.</p>
+        <p><strong>3. Back up the agent's knowledge, not just your data.</strong> Skills and memory are infrastructure. Nightly snapshots cost megabytes.</p>
+        <p><strong>4. Keep the exit strategy agent-independent:</strong> plain scripts, standard tools (restic, cron, ntfy), runbooks a human can follow at 2am.</p>
+        <p><strong>5. The work/personal boundary is worth respecting.</strong> My homelab is now administered by an agent that is actually mine.</p>
+        <div class="callout">
+          <span class="tag">Disclosure</span>
+          <p>I use Muse, and this post was drafted with Bagheera's help from our actual install session — I reviewed and edited it.</p>
+        </div>
+      </section>
+
+
+      <section class="stage" id="recipe">
+        <div class="stage-head"><span class="stage-num">07</span><h2>How to do this yourself (without telling the internet your secrets)</h2></div>
+        <p>The recipe, in order. Where a step involves a credential, it says so — none of them belong in a blog post, a screenshot, or a chat log.</p>
+        <p><strong>1. Check Bluetooth LE first.</strong> On the Linux box: <code>hciconfig -a</code>. You need HCI version 4.0 or newer and LE in the features. An ancient dongle will waste your afternoon exactly like mine did. A current Bluetooth 5.x USB adapter with a Realtek chipset is plug-and-play on Ubuntu.</p>
+        <p><strong>2. Create a dedicated account for the agent</strong> and decide its sudo policy deliberately. Mine has full sudo; yours might not. That is a trust decision, not a default — make it on purpose, and don't publish the details either way.</p>
+        <p><strong>3. Get an SDK token</strong> from the Muse gadgets site. Treat it like a password: password manager, never pasted into chat or committed to a repo. If you already run a gadget, check whether your token can be reused before revoking anything — revoking breaks the existing device.</p>
+        <p><strong>4. Download the Linux installer from the SDK's official repository,</strong> read it before running it, and note the version you installed. Run it, choosing your dedicated account as the run-as user.</p>
+        <p><strong>5. Pair:</strong> run the pairing command on the box (it opens a short setup window), then add the device in the Muse app. Accept the community-device warning with your eyes open. And here's the part that would have saved me some stress: Bluetooth is only needed for pairing. Once setup completes, the service talks to Muse over your regular network — you can unplug the dongle and set it on fire if you want. (Don't. But you could.) Which means the museum piece could go back in for... no. No. It has suffered enough, and so have we.</p>
+        <p><strong>6. Verify read-only first.</strong> Ask the agent for a sweep — uptime, containers, disk, backup freshness — and check it against what you know. Trust is earned on boring correctness.</p>
+        <p><strong>7. Back up the knowledge.</strong> Whatever your previous setup's skills, runbooks, or memory files are, add them to your existing backup job. Verify a snapshot actually contains them.</p>
+        <p><strong>8. Keep an agent-independent exit:</strong> plain scripts, standard tools, runbooks a human can follow. And keep your hostnames, tailnet names, alert channels, and tokens out of anything you publish — including, especially, the victory-lap blog post.</p>
+        <div class="callout">
+          <span class="tag">What I left out</span>
+          <p>My hostnames, network names, alert channels, account details, and every credential. If your write-up needs those to make sense, it isn't ready to publish.</p>
+        </div>
+      </section>
+
+    </main>
+  </div>
+</div>
+
+<script>
+(function () {
+  var links = Array.prototype.slice.call(document.querySelectorAll('.rail a'));
+  var sections = links.map(function (a) { return document.querySelector(a.getAttribute('href')); });
+  if (!('IntersectionObserver' in window) || !sections.length) return;
+  var observer = new IntersectionObserver(function (entries) {
+    entries.forEach(function (entry) {
+      var idx = sections.indexOf(entry.target);
+      if (idx === -1) return;
+      if (entry.isIntersecting) {
+        links.forEach(function (l) { l.classList.remove('active'); });
+        links[idx].classList.add('active');
+      }
+    });
+  }, { rootMargin: '-20% 0px -70% 0px' });
+  sections.forEach(function (s) { if (s) observer.observe(s); });
+})();
+</script>
+
+<div style="max-width:640px;margin:2.5rem auto 0;padding:1.25rem 1.5rem;border:1px solid rgba(128,128,128,.35);border-radius:12px;text-align:center;font-size:.95rem;line-height:1.55">
+  <strong>Trying Muse yourself?</strong> Install the app, then within your first 48 hours go to
+  Settings &gt; Redeem referral code and enter <strong>N71926</strong> — we each get
+  <strong>1 billion tokens</strong>. The 48-hour window is firm; redeeming later doesn't count. Ask me how I know.
+</div>
+
+<div id="visitor-counter" style="text-align:center;padding:1.5rem 0 2rem;font-size:.85rem;opacity:.65"></div>
+<script data-goatcounter="https://romuloortiz.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+<script>
+(function () {
+  var path = location.pathname === '/' ? '/index.html' : location.pathname;
+  fetch('https://romuloortiz.goatcounter.com/counter/' + encodeURIComponent(path) + '.json')
+    .then(function (r) { return r.json(); })
+    .then(function (d) {
+      if (d && d.count && d.count !== '0') {
+        document.getElementById('visitor-counter').textContent = d.count + ' visits to this page';
+      }
+    })
+    .catch(function () {});
+})();
+</script>
+</body>
+</html>
