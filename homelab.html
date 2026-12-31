@@ -306,7 +306,7 @@
 
       <section class="stage" id="hardware">
         <div class="stage-head"><span class="stage-num">12</span><h2>Shutting the box down safely</h2></div>
-        <p>A power-down is the one operation on this box where the order of steps can lose data: 19 containers across 7 stacks, two external drives that must come back mounted, and a nightly backup that isn't a container. Two Claude-authored runbooks bracket it.</p>
+        <p>A power-down is the one operation on this box where the order of steps can lose data: 20 containers across 8 stacks, two external drives that must come back mounted, and a nightly backup that isn't a container. Two Claude-authored runbooks bracket it.</p>
         <div class="runbook">
 
           <details>
@@ -361,11 +361,11 @@
               <tr><td>Print bridge</td><td>The household laser printer is now a CUPS queue on the box, so anything on the tailnet can print even when my laptop is asleep. Driverless IPP, mono, one-sided, zero drama.</td></tr>
               <tr><td>Passkey lesson</td><td>Outline's native passkey login kept succeeding and then instantly signing me out. The fingerprint was never the problem: Outline was checking its Authentik SSO token, finding it expired after an hour, and revoking the session. The fix was requesting the <code>offline_access</code> scope on both sides so Outline holds a refresh token and renews silently. Short-lived access tokens, self-renewing refresh token, no more login loop.</td></tr>
               <tr><td>Living inventory</td><td>The box now documents itself in its own wiki: every container, port, scheduled job, and service, verified against the live machine and updated whenever the homelab changes in a way that matters. This post gets the public-safe version of the same updates.</td></tr>
-              <tr><td>Still on the list</td><td>Vaultwarden for passwords, so the last notebook of password hints can retire into a real vault.</td></tr>
+              <tr><td>Vaultwarden</td><td>Self-hosted Bitwarden-compatible password vault, tailnet-only, backed up nightly with everything else. The last notebook of password hints retires into a real vault.</td></tr>
             </table>
           </div>
         </div>
-        <p class="tight">Nineteen containers, seven stacks, one box on a shelf — and now an admin who lives in my pocket and keeps the documentation current as a side effect of doing the work.</p>
+        <p class="tight">Twenty containers, eight stacks, one box on a shelf — and now an admin who lives in my pocket and keeps the documentation current as a side effect of doing the work.</p>
       </section>
 
     </main>
