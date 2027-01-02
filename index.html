@@ -4,64 +4,80 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Rómulo J. Ortíz</title>
-<meta name="description" content="Homelab & software notes — write-ups from projects built for fun.">
+<meta name="description" content="Database technology leader, homelab tinkerer, and keeper of a black cat named Bagheera. Louisville, Kentucky.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="styles.css">
+<style>
+.intro p:first-of-type::first-letter{font-size:3.2em;float:left;line-height:.85;padding:.05em .12em 0 0;font-weight:700}
+.garden{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:1rem;margin:2rem 0}
+.card{border:1px solid rgba(128,128,128,.35);border-radius:12px;padding:1.1rem 1.2rem;text-decoration:none;color:inherit;display:block}
+.card .tag{font-family:'IBM Plex Mono',monospace;font-size:.75rem;text-transform:uppercase;letter-spacing:.08em;opacity:.65}
+.card h3{margin:.4rem 0 .35rem}
+.card p{margin:0;font-size:.95rem;line-height:1.5;opacity:.9}
+nav.top{display:flex;gap:1.2rem;font-family:'IBM Plex Mono',monospace;font-size:.9rem;margin-bottom:2rem;flex-wrap:wrap}
+</style>
 </head>
 <body>
 <div class="page">
   <header class="masthead">
-    <p class="eyebrow">Personal site</p>
+    <p class="eyebrow">Louisville, Kentucky</p>
     <h1>Rómulo J. Ortíz</h1>
-    <p class="dek">Homelab & software notes — write-ups from projects built for fun, and occasionally out of spite for a subscription bill.</p>
+    <nav class="top">
+      <a href="resume.html">Résumé</a>
+      <a href="homelab.html">Homelab</a>
+      <a href="pendant.html">Pendant</a>
+      <a href="handover.html">The Handover</a>
+      <a href="che.html">Ché</a>
+    </nav>
   </header>
 
-  <main class="entries">
-    <a class="entry" href="handover.html">
-      <span class="entry-date">2026</span>
-      <h2 class="entry-title">The Handover: Bagheera Administers the Homelab</h2>
-      <p class="entry-dek">Claude Code built and ran my homelab on a work subscription. Today my personal Muse agent took over as administrator — full sudo, behavioral guardrails, and a museum-grade Bluetooth dongle in the way.</p>
+  <section class="intro">
+    <p>Database technology leader by day — twenty-five years in IT, the last thirteen running the data tier of a high-volume, real-money wagering platform where the biggest day of the year arrives whether you're ready or not. Aurora MySQL, DynamoDB, and making systems survive their own success are my trade.</p>
+    <p>By night: a homelab on a rescued 2020 mini PC, a wearable AI pendant I flashed myself, finances in Firefly III instead of Quicken, and a black cat named Bagheera who supervises all of it. Born in Caracas, in the US since 2000, Louisville is home. This site is my digital garden — part build log, part notebook, occasionally out of spite for a subscription bill.</p>
+  </section>
+
+  <h2>The garden</h2>
+  <main class="garden">
+    <a class="card" href="resume.html">
+      <span class="tag">Work</span>
+      <h3>Résumé</h3>
+      <p>Senior Director, Database Technology. AWS migration, Aurora fleet upgrades, DynamoDB across accounts, Derby-proof scaling.</p>
     </a>
-    <a class="entry" href="che.html">
-      <span class="entry-date">2026</span>
-      <h2 class="entry-title">My Dad's Agent, Ché</h2>
-      <p class="entry-dek">Setting my 78-year-old father up with his own Muse agent, self-hosted Firefly III finances via Plaid, and health records he can actually read — and exactly how we did it.</p>
+    <a class="card" href="handover.html">
+      <span class="tag">Agents · 2026</span>
+      <h3>The Handover</h3>
+      <p>Claude Code ran my homelab on a work subscription. Then my personal Muse agent took over as administrator.</p>
     </a>
-    <a class="entry" href="pendant.html">
-      <span class="entry-date">2026</span>
-      <h2 class="entry-title">Muse Pendant Build Log</h2>
-      <p class="entry-dek">A $58 round AMOLED board turned into a wearable Muse pendant with Claude: flashing the SDK, fixing a whisper-quiet speaker, taming mesh Wi-Fi, and a full-screen animated avatar.</p>
+    <a class="card" href="homelab.html">
+      <span class="tag">Homelab · 2026</span>
+      <h3>Home Lab Build Log</h3>
+      <p>A dead 2020 desktop became my Ubuntu home server: Nextcloud, Outline, Firefly III, Vaultwarden, and alarms that go off the moment something's wrong.</p>
     </a>
-    <a class="entry" href="homelab.html">
-      <span class="entry-date">2026</span>
-      <h2 class="entry-title">Home Lab Build Log</h2>
-      <p class="entry-dek">How a dead 2020 desktop became my Ubuntu home server, directed entirely through Claude: the hardware, the network, the storage, and the alarms that go off the moment something's wrong.</p>
+    <a class="card" href="pendant.html">
+      <span class="tag">Hardware · 2026</span>
+      <h3>Muse Pendant Build Log</h3>
+      <p>A $58 round AMOLED board turned into a wearable Muse pendant: flashing the SDK, fixing a whisper-quiet speaker, taming mesh Wi-Fi.</p>
     </a>
+    <a class="card" href="che.html">
+      <span class="tag">Family · 2026</span>
+      <h3>My Dad's Agent, Ché</h3>
+      <p>Setting my 78-year-old father up with his own Muse agent, self-hosted finances, and health records he can actually read.</p>
+    </a>
+    <div class="card">
+      <span class="tag">Currently</span>
+      <h3>Now</h3>
+      <p>Getting AWS certified in 2027. Learning German. Rooting for Tiburones and La Vinotinto.</p>
+    </div>
   </main>
-</div>
 
-<div style="max-width:640px;margin:2.5rem auto 0;padding:1.25rem 1.5rem;border:1px solid rgba(128,128,128,.35);border-radius:12px;text-align:center;font-size:.95rem;line-height:1.55">
-  <strong>Trying Muse yourself?</strong> Install the app, then within your first 48 hours go to
-  Settings &gt; Redeem referral code and enter <strong>N71926</strong> — we each get
-  <strong>1 billion tokens</strong>. The 48-hour window is firm; redeeming later doesn't count. Ask me how I know.
+  <div style="max-width:640px;margin:2.5rem auto 0;padding:1.25rem 1.5rem;border:1px solid rgba(128,128,128,.35);border-radius:12px;text-align:center;font-size:.95rem;line-height:1.55">
+    <strong>Trying Muse yourself?</strong> Install the app, then within your first 48 hours go to
+    Settings &gt; Redeem referral code and enter <strong>N71926</strong> — we each get
+    <strong>1 billion tokens</strong>. The 48-hour window is firm; redeeming later doesn't count. Ask me how I know.
+  </div>
 </div>
-
-<div id="visitor-counter" style="text-align:center;padding:1.5rem 0 2rem;font-size:.85rem;opacity:.65"></div>
 <script data-goatcounter="https://romuloortiz.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
-<script>
-(function () {
-  var path = location.pathname === '/' ? '/index.html' : location.pathname;
-  fetch('https://romuloortiz.goatcounter.com/counter/' + encodeURIComponent(path) + '.json')
-    .then(function (r) { return r.json(); })
-    .then(function (d) {
-      if (d && d.count && d.count !== '0') {
-        document.getElementById('visitor-counter').textContent = d.count + ' visits to this page';
-      }
-    })
-    .catch(function () {});
-})();
-</script>
 </body>
 </html>

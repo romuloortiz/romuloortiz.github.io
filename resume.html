@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Résumé — Rómulo J. Ortíz</title>
+<meta name="description" content="Senior Director, Database Technology. Aurora MySQL, DynamoDB, AWS migration, high-volume platform scaling. Louisville, KY.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<style>
+nav.top{display:flex;gap:1.2rem;font-family:'IBM Plex Mono',monospace;font-size:.9rem;margin-bottom:2rem}
+.role{margin:1.6rem 0}
+.role h3{margin-bottom:.15rem}
+.role .when{font-family:'IBM Plex Mono',monospace;font-size:.85rem;opacity:.7}
+li{line-height:1.55;margin:.35rem 0}
+</style>
+</head>
+<body>
+<div class="page">
+  <header class="masthead">
+    <nav class="top"><a href="index.html">← Home</a></nav>
+    <p class="eyebrow">Résumé</p>
+    <h1>Rómulo J. Ortíz</h1>
+    <p class="dek">Senior Director, Database Technology · Louisville, KY · romuloortiz@gmx.net</p>
+  </header>
+
+  <section>
+    <p>Database technology leader with 25+ years in IT, including 13 years at a high-volume online wagering platform serving millions of users. Deep AWS experience: led the migration from on-premises MySQL to AWS; successive Aurora MySQL fleet upgrades delivered with application compatibility preserved; cross-account DynamoDB migrations. Leads four database engineers responsible for administration and database development on Aurora MySQL and DynamoDB. Known for making a real-money platform survive its biggest days through scale-up/scale-down playbooks, load testing, and incident reconciliation.</p>
+    <p><strong>Core:</strong> Amazon Aurora MySQL and PostgreSQL · DynamoDB · MySQL 8.0 · PostgreSQL · AWS DMS · RDS Proxy · Lambda · on-premises-to-AWS migration · database architecture and data modeling · partitioning and archival · replication and high availability · performance tuning and deadlock analysis · load testing and capacity planning · cost optimization and Reserved Instance planning · Sqitch change management · Python and AWS CLI automation · AI-assisted development · compliance data (KYC, self-exclusion, privacy) · team leadership and mentoring</p>
+  </section>
+
+  <h2>Experience</h2>
+
+  <div class="role">
+    <h3>Senior Director, Database Technology — online wagering platform, Louisville, KY</h3>
+    <p class="when">April 2021 – present</p>
+    <ul>
+      <li>Lead a team of four database engineers (two senior), reporting to the VP of Development; own hiring, reviews, mentoring, and technical direction. Run a weekly cross-functional review with Platform, Architecture, and BI leadership.</li>
+      <li>Direct peak-event database readiness for the Kentucky Derby, Preakness, Belmont, and Breeders' Cup: capacity planning, load testing, standardized scale-up/scale-down postures, playbooks, day-of support. At Kentucky Derby 152 (2026) the database platform sustained all-time highs of $617,359 in handle per minute and 48,932 wagers per minute, both in the peak minute, with 100% platform uptime across Oaks Day and Derby Day.</li>
+      <li>Own the Aurora MySQL fleet lifecycle: successive production version upgrades across all clusters (through Aurora MySQL 8.0 v3.13), preserving application compatibility at each step, including overnight windows, collation standardization, and fixes for partition-rotation and deadlock failure modes found under load.</li>
+      <li>Designed and documented the playbook for migrating DynamoDB tables across AWS accounts: table inventory, resource-policy-based access, demo and knowledge transfer to partner teams.</li>
+      <li>Drive database cost optimization: utilization analysis to substantiate right-sizing and Reserved Instance purchases, cluster consolidation and decommissioning, standardized DynamoDB auto-scaling, scheduled start/stop of non-production resources.</li>
+      <li>Partner with Information Security, BI, and Product on compliance data: KYC rules and structures, weekly self-exclusion processing, privacy request handling, SOC audit evidence; advancing IAM-based database authentication and guardrails for agentic AI access to reporting data.</li>
+      <li>Set the team's AI-assisted development practice: Claude Code–assisted stored-procedure development, self-updating database documentation, and a custom finalize-patch skill enforcing review and documentation on every Sqitch deploy/revert/verify change.</li>
+      <li>Lead database incident response and post-incident reconciliation for funding and wagering transactions; team proof-of-concept cut peak-sized ACH batch data generation from 160+ seconds to under 1 second.</li>
+      <li>Provide data architecture for new product areas — subscription/catalog offerings, tournament processing, AI chatbot and prediction-engine structures — balancing consistency, scale, and delivery speed.</li>
+    </ul>
+  </div>
+
+  <div class="role">
+    <h3>Director, Database Technologies — same platform</h3>
+    <p class="when">April 2017 – April 2021</p>
+    <ul>
+      <li>Led the migration from on-premises MySQL clusters to AWS: multi-terabyte data migration; adoption of Aurora (MySQL, PostgreSQL), DynamoDB, DMS, RDS Proxy, and Lambda; extensive AWS CLI/Python automation. Established the AWS database architecture the platform still runs on.</li>
+      <li>Managed several dozen database clusters across development, load-test, and production, with production auto-scaling matched to racing-calendar traffic.</li>
+      <li>Enforced architectural guidelines, supervised database implementation by multiple development teams across two locations, owned technology research and selection for the data tier.</li>
+    </ul>
+  </div>
+
+  <div class="role">
+    <h3>Lead Database Engineer — same platform</h3>
+    <p class="when">November 2013 – April 2017</p>
+    <ul>
+      <li>Data architecture across registration, funding/wallet, transaction repository, VIP loyalty, marketing campaign rules, handicapping, and e-commerce modules, including third-party integration design.</li>
+      <li>Designed data partitioning and archival strategy, the database permission model, and backup/disaster-recovery for highly available, cluster-replicated systems.</li>
+      <li>Optimized database code through indexing, query rewriting, and MySQL tuning informed by optimizer-trace and cost analysis.</li>
+    </ul>
+  </div>
+
+  <div class="role">
+    <h3>Software Engineer / Database Administrator — The Transaction Auditing Group, Inc.</h3>
+    <p class="when">September 2001 – November 2013</p>
+    <ul>
+      <li>Administered and developed multi-terabyte PostgreSQL and MySQL systems on Linux/Solaris; designed a master database of several thousand objects controlling data capture, processing workflows, and web reporting, replicated across seven multi-terabyte PostgreSQL servers.</li>
+      <li>Built C/C++ and C# applications for capture, processing, and statistical analysis of real-time stock-market trade flow; owned platform migrations, upgrades, performance tuning, backup strategy, and capacity planning.</li>
+    </ul>
+  </div>
+
+  <div class="role">
+    <h3>Software Engineer — Online Computer Consultants, Inc.</h3>
+    <p class="when">November 2000 – September 2001</p>
+    <ul>
+      <li>Developed and maintained C/C++, Visual Basic, C#, and SQL Server applications for real-time stock-market trade-flow capture and processing.</li>
+    </ul>
+  </div>
+
+  <h2>Education</h2>
+  <p>Master of Computer Science, University of Dayton, May 2011 — GPA 4.0; Outstanding Graduate Student Award; Golden Key International Honor Society.<br>
+  B.S., Computer Science, Universidad Central de Venezuela, July 1999 — efficiency index 0.943 (0–1 scale).</p>
+
+  <h2>Languages</h2>
+  <p>Fluent in English and Spanish; German in progress.</p>
+
+  <div style="max-width:640px;margin:2.5rem auto 0;padding:1.25rem 1.5rem;border:1px solid rgba(128,128,128,.35);border-radius:12px;text-align:center;font-size:.95rem;line-height:1.55">
+    <strong>Trying Muse yourself?</strong> Install the app, then within your first 48 hours go to
+    Settings &gt; Redeem referral code and enter <strong>N71926</strong> — we each get
+    <strong>1 billion tokens</strong>. The 48-hour window is firm; redeeming later doesn't count. Ask me how I know.
+  </div>
+</div>
+<script data-goatcounter="https://romuloortiz.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+</body>
+</html>
